@@ -161,6 +161,7 @@
     "tab-render/sync-number-and-range": "./src/js/page-specific/index/tab-render/sync-number-and-range.ts",
 
     "tab-ui/checkerboard-bg": "./src/js/page-specific/index/tab-ui/checkerboard-bg.ts",
+    "tab-ui/side-panel": "./src/js/page-specific/index/tab-ui/side-panel.ts",
     "tab-ui/text-wrapping": "./src/js/page-specific/index/tab-ui/text-wrapping.ts",
     "tab-ui/theme-color": "./src/js/page-specific/index/tab-ui/theme-color.ts",
     "tab-ui/view-scaling": "./src/js/page-specific/index/tab-ui/view-scaling.ts",

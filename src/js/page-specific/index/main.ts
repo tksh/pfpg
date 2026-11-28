@@ -1,6 +1,6 @@
 import { initDownloadButtons } from "button/init-download-buttons";
 import { initButtonActionSelect } from "button/update-button-text";
-import { LOCALE_URL_PARAM } from "constants";
+import { LOCALE_URL_PARAM, UI_CONFIG_DEFAULTS } from "constants";
 import { getUrlParamsExceptsStates } from "common-utils/read-url-params";
 import {
   parseStartupUrl,
@@ -47,6 +47,7 @@ import { initHeightPixelSizeInputElements } from "tab-render/height-pixel-size";
 import { initShapeRenderingSelect } from "tab-render/shape-rendering";
 import { initImageFormatSelect } from "tab-render/image-format";
 import { initCheckerboardBgCheckbox } from "tab-ui/checkerboard-bg";
+import { initSidePanelSelect } from "tab-ui/side-panel";
 import { initTextWrappingCheckbox } from "tab-ui/text-wrapping";
 import {
   getDefaultThemeViaPrefersColorScheme,
@@ -97,14 +98,20 @@ const startupPromise = (async function (): Promise<void> {
       throw new Error("No artwork query string found in showcase");
     }
 
-    // Update the browser's history and URL with the selected query string,
-    // keeping the current UI language in place.
+    // Update the browser's history and URL with the selected query string.
+    // Only the artwork changes: the app's own settings describe how the page
+    // should look, not which drawing is shown, so they are carried over.
+    // `lang` is app configuration as well, and it is not part of
+    // UI_CONFIG_DEFAULTS.
     const artworkUrl = new URL(randomQueryString, globalThis.location.href);
-    const requestedLang = new URLSearchParams(globalThis.location.search).get(
-      LOCALE_URL_PARAM,
-    );
-    if (requestedLang !== null) {
-      artworkUrl.searchParams.set(LOCALE_URL_PARAM, requestedLang);
+    const currentParams = new URLSearchParams(globalThis.location.search);
+    for (
+      const key of [...UI_CONFIG_DEFAULTS.keys(), LOCALE_URL_PARAM]
+    ) {
+      const value = currentParams.get(key);
+      if (value !== null) {
+        artworkUrl.searchParams.set(key, value);
+      }
     }
     globalThis.history.pushState(
       {},
@@ -219,6 +226,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTextWrappingCheckbox();
   initButtonActionSelect();
   initThemeColorSelect();
+  initSidePanelSelect();
 
   // Apply the UI configuration values retrieved from url params.
   // if there is no url param for specific attr,

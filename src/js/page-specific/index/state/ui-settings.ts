@@ -6,12 +6,19 @@ import {
 import { type Locale, parseLocale } from "i18n/supported-locales";
 import { readLastParam } from "libpfpg/settings";
 
-export { resolveLocaleStrict, resolveUiSettings };
+export { parseSidePanel, resolveLocaleStrict, resolveUiSettings };
 
 export type ThemeColor = "white" | "light" | "dark" | "black";
 export type ButtonAction = "download" | "copy";
 export type ViewScaling = "fit" | "actual";
 export type ImageFormat = "png" | "webp";
+/**
+ * What the side panel shows.
+ *
+ * The two panels share one square frame, so this setting chooses the content
+ * of that frame rather than the layout.
+ */
+export type SidePanel = "svg" | "favorites";
 
 /**
  * Settings that change the page, not the drawing.
@@ -25,6 +32,7 @@ export interface UiSettings {
   viewScaling: ViewScaling;
   checkerboardBg: boolean;
   textWrapping: boolean;
+  sidePanel: SidePanel;
   imageFormat: ImageFormat;
 }
 
@@ -37,6 +45,7 @@ const THEME_COLORS: readonly ThemeColor[] = [
 const BUTTON_ACTIONS: readonly ButtonAction[] = ["download", "copy"];
 const VIEW_SCALINGS: readonly ViewScaling[] = ["fit", "actual"];
 const IMAGE_FORMATS: readonly ImageFormat[] = ["png", "webp"];
+const SIDE_PANELS: readonly SidePanel[] = ["svg", "favorites"];
 
 function defaultValue(key: string): SettingValue {
   return UI_CONFIG_DEFAULTS.get(key);
@@ -145,6 +154,12 @@ function resolveUiSettings(params: URLSearchParams): UiSettings {
       "textWrapping",
       boolDefault("textWrapping"),
     ),
+    sidePanel: readEnum(
+      params,
+      "sidePanel",
+      SIDE_PANELS,
+      requiredEnumDefault("sidePanel", SIDE_PANELS),
+    ),
     imageFormat: readEnum(
       params,
       "imageFormat",
@@ -152,6 +167,18 @@ function resolveUiSettings(params: URLSearchParams): UiSettings {
       requiredEnumDefault("imageFormat", IMAGE_FORMATS),
     ),
   };
+}
+
+/**
+ * Validate a panel name that came from the DOM rather than from the URL.
+ *
+ * The select offers exactly the two documented options, so an unknown value
+ * means the markup and the setting disagree. Failing loudly beats showing the
+ * wrong panel.
+ */
+function parseSidePanel(value: string): SidePanel {
+  if (SIDE_PANELS.includes(value as SidePanel)) return value as SidePanel;
+  throw new TypeError(`Invalid sidePanel: ${value}`);
 }
 
 /**

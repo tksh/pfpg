@@ -150,6 +150,7 @@ export const UI_CONFIG_DEFAULTS = new Map<string, SettingValue>([
   ["viewScaling", "fit"], //       UI tab | String | 'fit', 'actual'
   ["checkerboardBg", true], //       UI tab | Bool   | true, false
   ["textWrapping", false], //       UI tab | Bool   | true, false
+  ["sidePanel", "favorites"], //       UI tab | String | 'svg', 'favorites'
   ["imageFormat", "png"], //       UI tab | String | 'png', 'webp'
 ]);
 

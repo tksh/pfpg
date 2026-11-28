@@ -14,9 +14,11 @@ import { changeOpacitySelectOptionsAsNewStep } from "tab-lines/opacity-steps";
 import { toggleDisplay } from "tab-canvas/shape-to-trim-listener";
 import { adjustImageDisplay } from "tab-render/height-pixel-size";
 import { toggleCheckerboardBg } from "tab-ui/checkerboard-bg";
+import { applySidePanel } from "tab-ui/side-panel";
 import { toggleTextWrapping } from "tab-ui/text-wrapping";
 import { changeThemeColor } from "tab-ui/theme-color";
 import { switchViewScaling } from "tab-ui/view-scaling";
+import { parseSidePanel } from "state/ui-settings";
 
 export { applyImageCustomization, applyUiConfiguration };
 
@@ -190,6 +192,18 @@ function applyUiConfiguration(): void {
   }
   (themeColorElem as HTMLSelectElement).value = String(themeColor);
   changeThemeColor(themeColor as string);
+
+  ///////////////////////////// sidePanel /////////////////////////////
+  // The startup URL was validated already, but the value is parsed again
+  // instead of being cast: the select and the URL must never disagree about
+  // which panel is open.
+  const sidePanel = parseSidePanel(String(getState("sidePanel")));
+  const sidePanelElem = document.getElementById("side-panel");
+  if (sidePanelElem === null) {
+    throw new Error("applyUiConfiguration: missing element #side-panel");
+  }
+  (sidePanelElem as HTMLSelectElement).value = sidePanel;
+  applySidePanel(sidePanel);
 
   ///////////////////////////// imageFormat /////////////////////////////
   // The initial render already happened in this format, so only the select

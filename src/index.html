@@ -554,6 +554,20 @@
             </div>
           </div>
 
+          <!-- Side panel -->
+          <div class="setting-container">
+            <div class="setting-item">
+              <label for="side-panel"
+                data-i18n="ui.sidePanel">Panel: </label>
+              <select name="side-panel" id="side-panel" autocomplete="off">
+                <option value="svg"
+                  data-i18n="ui.sidePanel.svg">SVG source</option>
+                <option value="favorites" selected
+                  data-i18n="ui.sidePanel.favorites">Favorites</option>
+              </select>
+            </div>
+          </div>
+
           <div class="setting-container">
             <fieldset>
               <legend id="legend-png-svg"
@@ -677,13 +691,20 @@
 
           <!-- svgTextarea -->
           <div id="textarea-box">
-            <!-- dir="ltr": the textarea holds code, which must not mirror
-              under the RTL Arabic UI. It is a no-op in every other locale. -->
-            <textarea id="svg-string" name="svg-string" rows="7" dir="ltr"
-              data-i18n-placeholder="output.svgString.placeholder"
-              placeholder="Enter the svg string" readonly>
+            <!-- The two panels share this one square frame; the script swaps
+              which of them is visible. -->
+            <div id="svg-panel">
+              <!-- dir="ltr": the textarea holds code, which must not mirror
+                under the RTL Arabic UI. It is a no-op in every other locale. -->
+              <textarea id="svg-string" name="svg-string" rows="7" dir="ltr"
+                data-i18n-placeholder="output.svgString.placeholder"
+                placeholder="Enter the svg string" readonly>
                     </textarea>
-            <!-- End of svgTextarea -->
+              <!-- End of svgTextarea -->
+            </div>
+            <div id="favorites-panel" hidden>
+              <!-- The favorites grid is built here in a later step. -->
+            </div>
           </div>
           <!-- End of div textarea-box -->
           <div class="download-button">
