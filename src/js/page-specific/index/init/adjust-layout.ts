@@ -33,15 +33,17 @@ function resizeOutputRectBoxes(newOutputBoxSize: number): void {
   if (imgBoxElem === null) {
     throw new Error("resizeOutputRectBoxes: missing element #img-box");
   }
-  const textareaBoxElem = document.getElementById("textarea-box");
-  if (textareaBoxElem === null) {
-    throw new Error("resizeOutputRectBoxes: missing element #textarea-box");
+  const sidePanelBoxElem = document.getElementById("side-panel-box");
+  if (sidePanelBoxElem === null) {
+    throw new Error(
+      "resizeOutputRectBoxes: missing element #side-panel-box",
+    );
   }
 
   imgBoxElem.style.height = newOutputBoxSize + "px";
   imgBoxElem.style.width = newOutputBoxSize + "px";
-  textareaBoxElem.style.height = newOutputBoxSize + "px";
-  textareaBoxElem.style.width = newOutputBoxSize + "px";
+  sidePanelBoxElem.style.height = newOutputBoxSize + "px";
+  sidePanelBoxElem.style.width = newOutputBoxSize + "px";
 }
 
 function getNewOutputBoxSize(): number {
@@ -84,16 +86,16 @@ function getNewOutputBoxSize(): number {
   console.debug("img-box: ", imgBoxRect.width, imgBoxRect.height);
 
   // Result size will be same as above "img-box" rect
-  // <div id="textarea-box">
-  const textareaBoxElem = document.getElementById("textarea-box");
-  if (textareaBoxElem === null) {
-    throw new Error("getNewOutputBoxSize: missing element #textarea-box");
+  // <div id="side-panel-box">
+  const sidePanelBoxElem = document.getElementById("side-panel-box");
+  if (sidePanelBoxElem === null) {
+    throw new Error("getNewOutputBoxSize: missing element #side-panel-box");
   }
-  const textareaBoxRect = textareaBoxElem.getBoundingClientRect();
+  const sidePanelBoxRect = sidePanelBoxElem.getBoundingClientRect();
   console.debug(
-    "textarea-box: ",
-    textareaBoxRect.width,
-    textareaBoxRect.height,
+    "side-panel-box: ",
+    sidePanelBoxRect.width,
+    sidePanelBoxRect.height,
   );
 
   // Calc
@@ -105,13 +107,13 @@ function getNewOutputBoxSize(): number {
   console.debug("headerAndMainHeight (header + main):", headerAndMainHeight);
 
   // window.innerHeight と比較してどちらが 大きい数値か？ (画面から はみ出ているか？ そうではないか？)
-  // はみ出ていたら diffHeight の分だけ 正方形 (imgBoxElem, textareaBoxElem) の box を小さくする
+  // はみ出ていたら diffHeight の分だけ 正方形 (imgBoxElem, sidePanelBoxElem) の box を小さくする
   const diffHeight = Math.round(globalThis.innerHeight - headerAndMainHeight);
   console.debug(
     `diffHeight (window.innerHeight - headerAndMainHeight) = ${globalThis.innerHeight} - ${headerAndMainHeight} = ${diffHeight}`,
   );
 
-  // 'img-box', 'textarea=box' に適用すべき imgBoxHeightNew を算出
+  // 'img-box', 'side-panel-box' に適用すべき imgBoxHeightNew を算出
   const imgBoxHeightNew = Math.round(imgBoxRect.height + diffHeight);
   console.debug(
     "imgBoxRect.height => imgBoxHeightNew: ",
@@ -137,13 +139,13 @@ function getNewOutputBoxSize(): number {
   const imgWidthLimit = pngInfoRect.width - (16 * 2);
 
   // imgWidthLimit と比較してどちらが 大きい数値か？ (画面から はみ出ているか？ そうではないか？)
-  // はみ出ていたら diffWidth の分だけ 正方形 (imgBoxElem, textareaBoxElem) の box を小さくする
+  // はみ出ていたら diffWidth の分だけ 正方形 (imgBoxElem, sidePanelBoxElem) の box を小さくする
   const diffWidth = Math.round(imgWidthLimit - imgBoxHeightNew);
   console.debug(
     `diffWidth (imgWidthLimit - imgBoxHeightNew) = ${imgWidthLimit} - ${imgBoxHeightNew} = ${diffWidth}`,
   );
 
-  // 'img-box', 'textarea=box' に適用すべき imgBoxWidthNew を算出
+  // 'img-box', 'side-panel-box' に適用すべき imgBoxWidthNew を算出
   const imgBoxWidthNew = Math.round(imgBoxHeightNew + diffWidth);
   console.debug(
     "imgBoxHeightNew, imgBoxWidthNew: ",
@@ -158,11 +160,11 @@ function getNewOutputBoxSize(): number {
     : imgBoxWidthNew;
 
   console.debug(
-    "imgBoxRect.width, imgBoxRect.height, newOutputBoxSize, textareaBoxRect.width, textareaBoxRect.height, newOutputBoxSize: ",
+    "imgBoxRect.width, imgBoxRect.height, newOutputBoxSize, sidePanelBoxRect.width, sidePanelBoxRect.height, newOutputBoxSize: ",
     imgBoxRect.width,
     imgBoxRect.height,
-    textareaBoxRect.width,
-    textareaBoxRect.height,
+    sidePanelBoxRect.width,
+    sidePanelBoxRect.height,
     newOutputBoxSize,
   );
   return newOutputBoxSize;

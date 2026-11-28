@@ -685,12 +685,12 @@
           <!-- Input SVG cell -->
 
           <div class="header-info">
-            <div id="svg-info"
-              data-i18n="output.svgInfoPlaceholder">svg-info placeholder text</div>
+            <div id="panel-info"
+              data-i18n="output.panelInfoPlaceholder">panel-info placeholder text</div>
           </div>
 
           <!-- svgTextarea -->
-          <div id="textarea-box">
+          <div id="side-panel-box">
             <!-- The two panels share this one square frame; the script swaps
               which of them is visible. -->
             <div id="svg-panel">
@@ -704,9 +704,10 @@
             </div>
             <div id="favorites-panel" hidden>
               <!-- The favorites grid is built here in a later step. -->
+              <div id="favorites-grid"></div>
             </div>
           </div>
-          <!-- End of div textarea-box -->
+          <!-- End of div side-panel-box -->
           <div class="download-button">
             <button id="svg-action-button"
               data-i18n="output.downloadSvg">Download as SVG</button>

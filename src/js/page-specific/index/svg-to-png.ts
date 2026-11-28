@@ -7,6 +7,7 @@ import { t } from "i18n/i18n";
 import { type EncodedImage, encodeRasterImage } from "state/image-encoder";
 import { displayFormatName } from "state/image-format";
 import { extractViewboxValues } from "libpfpg/svg-attrs";
+import { getState } from "state/url-state-manager";
 
 export {
   executeSvg2png,
@@ -14,6 +15,7 @@ export {
   getLastRenderedImage,
   measureSvg2pngTime,
   type RasterizedPixels,
+  updateDimensionInfo,
 };
 
 // Option type for the svg2ui8a rendering call (uses the package types as imported)
@@ -144,14 +146,24 @@ async function encode(
   // SVG viewBox dimension
   const viewboxValues = extractViewboxValues(svgString);
   if (!viewboxValues) throw new Error("viewBox not found in SVG string");
-  updateDimensionInfo("svg", "svg", viewboxValues.width, viewboxValues.height);
+  // The header above the side panel describes the panel that is open. In
+  // favorites mode the number of saved works takes that place, so the
+  // viewBox size would be a lie there.
+  if (getState("sidePanel") === "svg") {
+    updateDimensionInfo(
+      "panel",
+      "svg",
+      viewboxValues.width,
+      viewboxValues.height,
+    );
+  }
 
   return image;
 }
 
 /**
  * Updates the dimension information displayed for either a raster or the SVG source.
- * @param {string} elementKey - 'png' or 'svg', the id prefix of the info element.
+ * @param {string} elementKey - 'png' or 'panel', the id prefix of the info element.
  * @param {string} label     - the format name shown next to the values.
  * @param {number} widthValue  - The width value to display.
  * @param {number} heightValue - The height value to display.

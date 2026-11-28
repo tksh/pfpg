@@ -130,7 +130,7 @@ main {
   inline-size: 100%;
 }
 
-#svg-info,
+#panel-info,
 #png-info {
   white-space: normal;
   word-break: keep-all;
@@ -153,8 +153,8 @@ main {
 /* 改行したくない範囲を <span>要素や <bdi>要素で囲み 改行位置を任意の箇所で行うようにする */
 #png-info span,
 #png-info bdi,
-#svg-info span,
-#svg-info bdi,
+#panel-info span,
+#panel-info bdi,
 #showcase span,
 #showcase bdi {
   display: inline-block;
@@ -173,7 +173,7 @@ main {
 }
 
 /* Boxes for png and svg */
-#textarea-box,
+#side-panel-box,
 #img-box {
   inline-size: 100%;
   max-inline-size: 100%;
@@ -551,7 +551,7 @@ details#showcase figure {
     padding: 0.5rem;
   }
 
-  #textarea-box,
+  #side-panel-box,
   #img-box {
     block-size: auto;
     margin-block: 1rem; /* Decrease the top and bottom spaces in mobile view */
@@ -580,7 +580,7 @@ details#showcase figure {
   }
 
   #png-info,
-  #svg-info {
+  #panel-info {
     font-size: 0.9rem;
   }
 
