@@ -216,15 +216,11 @@ them must not receive a key that another URL shares.
    `POST /api/sign-cloudinary-upload` (`{ publicId, tags }`), then uploads the
    rendered bytes as-is — no resizing, centering or background compositing — to
    the `image` endpoint with the signed preset.
-3. Uploads the reproducing query string (`location.search`) as `params.txt`
-   under the same `publicId` to the `raw` endpoint, so the history page can map
-   a thumbnail back to its URL. A sidecar failure never fails the image URL.
-4. Tags both assets `pfpg,history,<yyyy>,<yyyy-mm>` and returns the `secure_url`
+3. Tags the asset `pfpg,favorites,<yyyy>,<yyyy-mm>` and returns the `secure_url`
    with the version segment stripped, so the URL is stable.
 
-The browser render pipeline (`svg-to-png.ts`) debounces the upload
-(`UPLOAD_DEBOUNCE_MS`) and skips re-uploading the `publicId` it just uploaded,
-logging the skip.
+The browser no longer uploads on every render: the upload happens when the user
+adds the artwork to their favorites, so the render path itself only rasterizes.
 
 ## Server-side reuse
 
@@ -238,7 +234,7 @@ in `server/ogp-render.ts`, which share the browser's Stage 1/2 validators and
   rasterizes at `heightPixelSize` (256 by default), and uploads the PNG. Invalid
   render, raster, UI or locale values — including an unsupported `opacitySteps`
   — are rejected with 400 by the shared validator. Uploads retain their raw
-  params sidecar and receive `pfpg,history` plus the existing date tags. The
+  params sidecar and receive `pfpg,favorites` plus the existing date tags. The
   removed `auto` query parameter is rejected with 400; uploads no longer use a
   crawler-specific tag path.
 - `GET /ogp` has been removed. The service keeps `/ogp/image-meta` and

@@ -4,8 +4,6 @@ import {
   updateButtonWithSvgSize,
 } from "button/update-button-text";
 import { t } from "i18n/i18n";
-import { uploadRenderedImage } from "shared-image/generate-and-upload";
-import { getSharedImageKeyHashForCurrentUrl } from "shared-image/shared-image-key";
 import { type EncodedImage, encodeRasterImage } from "state/image-encoder";
 import { displayFormatName } from "state/image-format";
 import { extractViewboxValues } from "libpfpg/svg-attrs";
@@ -71,29 +69,6 @@ function getLastRasterizedPixels(): RasterizedPixels | null {
   return lastRasterizedPixels;
 }
 
-// 連続操作が止まってからアップロードするまでの待ち時間
-const UPLOAD_DEBOUNCE_MS = 5000;
-let uploadTimer: number | undefined;
-// 直前にアップロードした画像の識別子。同一画像の再アップロードを防ぐ。
-let lastUploadedPublicId: string | null = null;
-
-// Debounced upload target: skip when the artwork hash matches the last one
-async function uploadOgImage(image: EncodedImage): Promise<void> {
-  try {
-    const hashHexPadded = await getSharedImageKeyHashForCurrentUrl();
-    const publicId = `${hashHexPadded}-${image.extension}`;
-    if (publicId === lastUploadedPublicId) {
-      console.log("Skipping upload of the identical image:", publicId);
-      return;
-    }
-
-    await uploadRenderedImage(image);
-    lastUploadedPublicId = publicId;
-  } catch (error) {
-    console.error("Error uploading image:", error);
-  }
-}
-
 // svg2rgba() を呼び出し 処理時間を計測する measureSvg2pngTime() を実行し 処理時間結果を表示する
 async function executeSvg2png(
   event: { target: { value: string } },
@@ -110,21 +85,11 @@ async function executeSvg2png(
 
   try {
     // Processing from SVG to an encoded image and measuring the time
-    const image = await measureSvg2pngTime(
+    await measureSvg2pngTime(
       svgString,
       rasterOption,
       renderingStatusElements,
     );
-
-    //////////// shared image upload ////////////
-    // エンコード済みの画像から OGイメージを生成 Cloudinary にアップロード。
-    // 連続レンダリングのたびに即アップロードすると似た画像が並ぶため、
-    // 最後のレンダリングから一定時間経ってから1回だけ実行する (デバウンス)。
-    if (uploadTimer !== undefined) clearTimeout(uploadTimer);
-    uploadTimer = setTimeout(() => {
-      void uploadOgImage(image);
-    }, UPLOAD_DEBOUNCE_MS);
-    //////////// shared image upload ////////////
   } catch (error) {
     console.error(
       "An error occurred during the processing of the rendering:",

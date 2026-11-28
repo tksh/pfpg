@@ -140,7 +140,7 @@ Deno.test("server source initializes before listening and has no fixed URL", asy
   );
   // The 8192-byte cap stays on the server entry path.
   assert(ogpRenderer.includes("MAX_PARAMS_LENGTH"));
-  assert(probe.includes('["pfpg", "history", yyyy, yyyyMm]'));
+  assert(probe.includes('["pfpg", "favorites", yyyy, yyyyMm]'));
   assert(!probe.includes("ogp-auto"));
   assert(probe.includes("`${key}-png`"));
   assert(!probe.includes('pathname === "/ogp"'));

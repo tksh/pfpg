@@ -63,7 +63,7 @@ published) honors `imageFormat`.
 `POST /ogp/render` uses `src/js/libpfpg/render.ts`, rasterizes at
 `heightPixelSize` (256 by default), and uploads the PNG. It requires
 `x-ogp-shared-secret` matching `OGP_SHARED_SECRET`. It preserves the raw params
-sidecar and tags both uploads `pfpg,history` plus the existing date tags. The
+sidecar and tags both uploads `pfpg,favorites` plus the existing date tags. The
 removed `auto` query parameter returns 400. Invalid rendering params also return
 400. The server uses the same canonical key and full SVG pipeline as the
 browser. A manual server re-render can still overwrite a browser-uploaded image

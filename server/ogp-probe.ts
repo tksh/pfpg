@@ -141,7 +141,7 @@ async function uploadAsset(
   const now = new Date();
   const yyyy = now.getFullYear();
   const yyyyMm = `${yyyy}-${("00" + (now.getMonth() + 1)).slice(-2)}`;
-  const tags = ["pfpg", "history", yyyy, yyyyMm].join(",");
+  const tags = ["pfpg", "favorites", yyyy, yyyyMm].join(",");
 
   const signed = await createSignedUpload({ publicId, tags }, apiSecret);
 

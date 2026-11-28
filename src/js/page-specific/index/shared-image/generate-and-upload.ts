@@ -36,14 +36,7 @@ export async function uploadRenderedImage(
     // the WebP of a drawing coexist under one key.
     const publicId = `${hashHexPadded}-${image.extension}`;
 
-    const imageUrl = await uploadToCloudinary(imageBlob, publicId, "image");
-
-    // The raw sidecar feeds the history page only; never fail the image URL.
-    try {
-      await uploadParamsSidecar(publicId, globalThis.location.search);
-    } catch (sidecarError) {
-      console.error("Error uploading params sidecar:", sidecarError);
-    }
+    const imageUrl = await uploadToCloudinary(imageBlob, publicId);
 
     return imageUrl;
   } catch (error) {
@@ -53,37 +46,19 @@ export async function uploadRenderedImage(
 }
 
 /**
- * Uploads the URL params that reproduce this customization as a raw asset
- * under the same public_id as the image, so the history page can map a
- * thumbnail back to its reproducing query string.
- * @param {string} publicId - Asset name shared with the uploaded image
- * @param {string} params - Reproducing query string (with leading "?")
- * @returns {Promise<string>} Uploaded raw asset URL
- */
-async function uploadParamsSidecar(
-  publicId: string,
-  params: string,
-): Promise<string> {
-  const blob = new Blob([params], { type: "text/plain" });
-  return await uploadToCloudinary(blob, publicId, "raw");
-}
-
-/**
  * Uploads an asset to Cloudinary
  * @param {Blob} blob - Asset blob to upload
  * @param {string} publicId - Asset name to store the asset under
- * @param {"image" | "raw"} resourceType - Cloudinary resource type endpoint
  * @returns {Promise<string>} Uploaded asset URL
  */
 async function uploadToCloudinary(
   blob: Blob,
   publicId: string,
-  resourceType: "image" | "raw",
 ): Promise<string> {
   const uploadUrl =
-    `${CLOUDINARY_CONFIG.baseUploadUrl}/${CLOUDINARY_CONFIG.cloudName}/${resourceType}/upload`;
+    `${CLOUDINARY_CONFIG.baseUploadUrl}/${CLOUDINARY_CONFIG.cloudName}/image/upload`;
   const { yyyy, yyyyMm } = getYearAndMonth();
-  const tags = ["pfpg", "history", yyyy, yyyyMm].join(",");
+  const tags = ["pfpg", "favorites", yyyy, yyyyMm].join(",");
 
   const signResponse = await fetch(CLOUDINARY_CONFIG.signEndpoint, {
     method: "POST",
@@ -100,7 +75,7 @@ async function uploadToCloudinary(
   }
 
   const formData = new FormData();
-  formData.append("file", blob, resourceType === "raw" ? "params.txt" : "file");
+  formData.append("file", blob, "file");
   formData.append("api_key", CLOUDINARY_CONFIG.apiKey);
   formData.append("timestamp", String(signed.timestamp));
   formData.append("signature", signed.signature);
