@@ -37,6 +37,7 @@ import {
   initTopHeavyRatioSelect,
   initWidthNarrownessSelect,
 } from "tab-canvas/shape-to-trim-listener";
+import { initFavorites } from "favorites/init";
 import { initColorFormatSelect } from "tab-lines/color-format";
 import { initOptionDetailsToggleListener } from "tab-lines/details-toggle-listener";
 import { initGroupColorsInputs } from "tab-lines/group-colors-listener";
@@ -233,6 +234,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   // get the default value from 'SETTINGS_DEFAULTS'
   // or detect the default value from data or environment.
   applyUiConfiguration();
+
+  // Open the favorites database. The list it holds is drawn in the favorites
+  // panel; the database itself is separate from the artwork, so it opens
+  // whether the panel is shown or not.
+  await initFavorites();
 
   // Buttons for SVG and PNG
   initDownloadButtons();
