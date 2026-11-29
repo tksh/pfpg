@@ -28,7 +28,7 @@
     <!-- icon_names restricts the served subset, so every glyph used anywhere on
          the page must be listed here or it renders as its literal letters. -->
     <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&icon_names=close,download,info,language,restart_alt,swap_vert" />
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&icon_names=chevron_left,chevron_right,close,download,info,language,restart_alt,swap_vert" />
 
     <!-- OGP -->
     <meta property="og:site_name" content="pfpg — Profile picture generator" />
@@ -709,6 +709,19 @@
             </div>
           </div>
           <!-- End of div side-panel-box -->
+
+          <!-- Page pagination. Shown while the favorites panel is open and the
+            list needs more than one page. -->
+          <div id="favorites-pagination" hidden>
+            <button type="button" id="favorites-prev-page"
+              data-i18n-aria="favorites.prevPage">
+              <span class="material-symbols-outlined">chevron_left</span></button>
+            <span id="favorites-page-indicator"></span>
+            <button type="button" id="favorites-next-page"
+              data-i18n-aria="favorites.nextPage">
+              <span class="material-symbols-outlined">chevron_right</span></button>
+          </div>
+
           <div class="download-button">
             <button id="svg-action-button"
               data-i18n="output.downloadSvg">Download as SVG</button>

@@ -2,16 +2,21 @@ import { assert, assertEquals } from "@std/assert";
 import { renderFavoritesGrid } from "favorites/grid";
 import { type FavoriteEntry } from "favorites/favorite-entry";
 import { type FavoritesStorage } from "favorites/storage";
+import { applySidePanel } from "tab-ui/side-panel";
 
 // The grid is the list of saved works: a link per work, holding the
 // thumbnail drawn from the saved params. The list is ordered by the time the
-// work was saved, and one page holds nine works.
+// work was saved, one page holds nine works, and the page buttons are shown
+// only while the list needs more than one page.
 //
 // The DOM is stubbed the way `side_panel_setting_test.ts` does it: the grid
 // builds its cells with `document.createElement` and fills the grid element
 // it finds by id.
 
 interface FakeElement {
+  hidden: boolean;
+  disabled: boolean;
+  value: string;
   innerHTML: string;
   textContent: string;
   className: string;
@@ -20,13 +25,17 @@ interface FakeElement {
   alt: string;
   attributes: Map<string, string>;
   children: FakeElement[];
+  listeners: Map<string, Array<() => void | Promise<void>>>;
   appendChild(child: FakeElement): void;
   setAttribute(name: string, value: string): void;
+  addEventListener(type: string, listener: () => void | Promise<void>): void;
+  click(): Promise<void>;
 }
 
 function makeElement(): FakeElement {
   const children: FakeElement[] = [];
   const attributes = new Map<string, string>();
+  const listeners = new Map<string, Array<() => void | Promise<void>>>();
   let innerHTML = "";
   return {
     get innerHTML() {
@@ -36,6 +45,9 @@ function makeElement(): FakeElement {
       innerHTML = value;
       children.length = 0;
     },
+    hidden: false,
+    disabled: false,
+    value: "",
     textContent: "",
     className: "",
     href: "",
@@ -43,14 +55,30 @@ function makeElement(): FakeElement {
     alt: "",
     attributes,
     children,
+    listeners,
     appendChild(child: FakeElement) {
       children.push(child);
     },
     setAttribute(name: string, value: string) {
       attributes.set(name, value);
     },
+    addEventListener(type: string, listener: () => void | Promise<void>) {
+      const registered = listeners.get(type) ?? [];
+      registered.push(listener);
+      listeners.set(type, registered);
+    },
+    async click() {
+      // The real DOM ignores what a listener returns, but the test needs the
+      // promise the page drawing returns, so it is passed on.
+      for (const listener of listeners.get("click") ?? []) {
+        await listener();
+      }
+    },
   };
 }
+
+const SVG_STRING =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"></svg>';
 
 async function withGrid(
   run: (elements: Map<string, FakeElement>) => Promise<void>,
@@ -58,7 +86,15 @@ async function withGrid(
   const elements = new Map<string, FakeElement>([
     ["favorites-grid", makeElement()],
     ["panel-info", makeElement()],
+    ["favorites-pagination", makeElement()],
+    ["favorites-page-indicator", makeElement()],
+    ["favorites-prev-page", makeElement()],
+    ["favorites-next-page", makeElement()],
+    ["svg-panel", makeElement()],
+    ["favorites-panel", makeElement()],
+    ["svg-string", makeElement()],
   ]);
+  elements.get("svg-string")!.value = SVG_STRING;
 
   const originalDocument = Object.getOwnPropertyDescriptor(
     globalThis,
@@ -68,6 +104,10 @@ async function withGrid(
     configurable: true,
     value: {
       getElementById(id: string) {
+        return elements.get(id) ?? null;
+      },
+      querySelector(selector: string) {
+        const id = selector.startsWith("#") ? selector.slice(1) : "";
         return elements.get(id) ?? null;
       },
       createElement() {
@@ -147,13 +187,31 @@ function fixtureParams(name: string): string {
 const PARAMS = fixtureParams("showcase-202401_001.search.txt");
 const OTHER_PARAMS = fixtureParams("showcase-202412_001.search.txt");
 
+/** `count` works, all drawn from the same artwork but with their own title. */
+function works(count: number): FavoriteEntry[] {
+  const entries: FavoriteEntry[] = [];
+  for (let i = 0; i < count; i++) {
+    entries.push(
+      entry(
+        `id-${i}`,
+        `${PARAMS}&title=~work-${i}`,
+        `2026-11-29T10:00:00.000Z`,
+      ),
+    );
+  }
+  return entries;
+}
+
 Deno.test("the grid holds one cell per saved work", async () => {
   await withGrid(async (elements) => {
     await withLocation("", async () => {
-      await renderFavoritesGrid(storageOf([
-        entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
-        entry("id-2", OTHER_PARAMS, "2026-11-29T11:00:00.000Z"),
-      ]));
+      await renderFavoritesGrid(
+        storageOf([
+          entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
+          entry("id-2", OTHER_PARAMS, "2026-11-29T11:00:00.000Z"),
+        ]),
+        1,
+      );
     });
     const grid = elements.get("favorites-grid")!;
     assertEquals(grid.children.length, 2);
@@ -164,10 +222,13 @@ Deno.test("the grid holds one cell per saved work", async () => {
 Deno.test("the newest work comes first", async () => {
   await withGrid(async (elements) => {
     await withLocation("", async () => {
-      await renderFavoritesGrid(storageOf([
-        entry("older", PARAMS, "2026-11-29T10:00:00.000Z"),
-        entry("newer", OTHER_PARAMS, "2026-11-29T11:00:00.000Z"),
-      ]));
+      await renderFavoritesGrid(
+        storageOf([
+          entry("older", PARAMS, "2026-11-29T10:00:00.000Z"),
+          entry("newer", OTHER_PARAMS, "2026-11-29T11:00:00.000Z"),
+        ]),
+        1,
+      );
     });
     const grid = elements.get("favorites-grid")!;
     // The link of the newer work is the one built from its own params.
@@ -177,38 +238,19 @@ Deno.test("the newest work comes first", async () => {
 });
 
 Deno.test("one page holds nine works", async () => {
-  const entries: FavoriteEntry[] = [];
-  for (let i = 0; i < 12; i++) {
-    entries.push(
-      entry(
-        `id-${i}`,
-        `${PARAMS}&title=~work-${i}`,
-        `2026-11-29T10:00:00.000Z`,
-      ),
-    );
-  }
   await withGrid(async (elements) => {
     await withLocation("", async () => {
-      await renderFavoritesGrid(storageOf(entries));
+      await renderFavoritesGrid(storageOf(works(12)), 1);
     });
     assertEquals(elements.get("favorites-grid")!.children.length, 9);
   });
 });
 
 Deno.test("the header counts every saved work, not only the page", async () => {
-  const entries: FavoriteEntry[] = [];
-  for (let i = 0; i < 12; i++) {
-    entries.push(
-      entry(
-        `id-${i}`,
-        `${PARAMS}&title=~work-${i}`,
-        `2026-11-29T10:00:00.000Z`,
-      ),
-    );
-  }
   await withGrid(async (elements) => {
     await withLocation("", async () => {
-      await renderFavoritesGrid(storageOf(entries));
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(12)), 1);
     });
     const info = elements.get("panel-info")!;
     assertEquals(info.children.length, 1);
@@ -219,9 +261,12 @@ Deno.test("the header counts every saved work, not only the page", async () => {
 Deno.test("the cell opens the work and keeps the page's settings", async () => {
   await withGrid(async (elements) => {
     await withLocation("?lang=ja&sidePanel=favorites", async () => {
-      await renderFavoritesGrid(storageOf([
-        entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
-      ]));
+      await renderFavoritesGrid(
+        storageOf([
+          entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
+        ]),
+        1,
+      );
     });
     const cell = elements.get("favorites-grid")!.children[0]!;
     assert(cell.href.startsWith(`?${PARAMS}&`));
@@ -232,9 +277,12 @@ Deno.test("the cell opens the work and keeps the page's settings", async () => {
 Deno.test("the cell's link is named after the work", async () => {
   await withGrid(async (elements) => {
     await withLocation("", async () => {
-      await renderFavoritesGrid(storageOf([
-        entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
-      ]));
+      await renderFavoritesGrid(
+        storageOf([
+          entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
+        ]),
+        1,
+      );
     });
     const cell = elements.get("favorites-grid")!.children[0]!;
     assertEquals(cell.attributes.get("aria-label"), "202401_001");
@@ -250,14 +298,17 @@ Deno.test("a work that cannot be drawn is left out, the others stay", async () =
   await withGrid(async (elements) => {
     await withLocation("", async () => {
       await withoutErrorLog(async () => {
-        await renderFavoritesGrid(storageOf([
-          entry(
-            "broken",
-            `${PARAMS}&groupColors=zz`,
-            "2026-11-29T12:00:00.000Z",
-          ),
-          entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
-        ]));
+        await renderFavoritesGrid(
+          storageOf([
+            entry(
+              "broken",
+              `${PARAMS}&groupColors=zz`,
+              "2026-11-29T12:00:00.000Z",
+            ),
+            entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z"),
+          ]),
+          1,
+        );
       });
     });
     const grid = elements.get("favorites-grid")!;
@@ -269,12 +320,132 @@ Deno.test("a work that cannot be drawn is left out, the others stay", async () =
 Deno.test("without a database the grid is empty", async () => {
   await withGrid(async (elements) => {
     await withLocation("", async () => {
-      await renderFavoritesGrid(null);
+      applySidePanel("favorites");
+      await renderFavoritesGrid(null, 1);
     });
     assertEquals(elements.get("favorites-grid")!.children.length, 0);
     assertEquals(
       elements.get("panel-info")!.children[0]!.textContent,
       "Favorites (0)",
     );
+  });
+});
+
+// The pagination row: shown only while the list needs more than one page,
+// and only while the favorites panel is the one on screen.
+//
+// The panel is applied in each test, because the grid asks the panel module
+// which panel is open: the row does not read the URL itself.
+
+Deno.test("a list that fits on one page hides the pagination", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(9)), 1);
+    });
+    assertEquals(elements.get("favorites-pagination")!.hidden, true);
+  });
+});
+
+Deno.test("a list of ten works shows the pagination", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(10)), 1);
+    });
+    const pagination = elements.get("favorites-pagination")!;
+    assertEquals(pagination.hidden, false);
+    assertEquals(
+      elements.get("favorites-page-indicator")!.textContent,
+      "1 / 2",
+    );
+  });
+});
+
+Deno.test("the first page cannot go back", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(10)), 1);
+    });
+    assertEquals(elements.get("favorites-prev-page")!.disabled, true);
+    assertEquals(elements.get("favorites-next-page")!.disabled, false);
+  });
+});
+
+Deno.test("the last page cannot go forward", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(10)), 2);
+    });
+    assertEquals(elements.get("favorites-prev-page")!.disabled, false);
+    assertEquals(elements.get("favorites-next-page")!.disabled, true);
+    assertEquals(
+      elements.get("favorites-page-indicator")!.textContent,
+      "2 / 2",
+    );
+  });
+});
+
+Deno.test("the page buttons show the next works", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      const { initFavoritesGrid } = await import("favorites/grid");
+      initFavoritesGrid();
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(10)), 1);
+    });
+    await elements.get("favorites-next-page")!.click();
+    const grid = elements.get("favorites-grid")!;
+    assertEquals(grid.children.length, 1);
+    // The ten works were saved in one moment, so their order is the order
+    // they were listed in: the second page holds the last one.
+    assert(grid.children[0]!.href.includes("title=~work-9"));
+    assertEquals(
+      elements.get("favorites-page-indicator")!.textContent,
+      "2 / 2",
+    );
+  });
+});
+
+Deno.test("a page past the end falls back to the last one", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(10)), 5);
+    });
+    assertEquals(
+      elements.get("favorites-page-indicator")!.textContent,
+      "2 / 2",
+    );
+  });
+});
+
+Deno.test("the pagination is hidden while the SVG source is on screen", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=svg", async () => {
+      applySidePanel("svg");
+      await renderFavoritesGrid(storageOf(works(10)), 1);
+    });
+    assertEquals(elements.get("favorites-pagination")!.hidden, true);
+  });
+});
+
+Deno.test("the pagination follows the panel switch", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      const { initFavoritesGrid } = await import("favorites/grid");
+      initFavoritesGrid();
+      applySidePanel("favorites");
+      await renderFavoritesGrid(storageOf(works(10)), 1);
+      assertEquals(elements.get("favorites-pagination")!.hidden, false);
+
+      applySidePanel("svg");
+      assertEquals(elements.get("favorites-pagination")!.hidden, true);
+
+      applySidePanel("favorites");
+      assertEquals(elements.get("favorites-pagination")!.hidden, false);
+    });
   });
 });

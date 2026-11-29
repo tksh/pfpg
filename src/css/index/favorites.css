@@ -33,3 +33,37 @@
      of being cut. */
   object-fit: contain;
 }
+
+/* The page pagination under the square frame. It belongs to the favorites
+   panel: the script hides it while the SVG source is on screen, and while
+   the list still fits on one page. */
+#favorites-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+}
+
+/* The `hidden` attribute has to win over the flex display above. */
+#favorites-pagination[hidden] {
+  display: none;
+}
+
+#favorites-pagination button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+
+#favorites-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+#favorites-page-indicator {
+  min-inline-size: 4rem;
+  text-align: center;
+}
