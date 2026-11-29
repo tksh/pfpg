@@ -1,6 +1,8 @@
 import { LOCALE_URL_PARAM, UI_CONFIG_DEFAULTS } from "constants";
+import { readLastParam } from "common-utils/read-url-params";
 
 export {
+  buildRestoreUrl,
   createFavoriteEntry,
   extractFavoriteParams,
   type FavoriteEntry,
@@ -97,4 +99,35 @@ function decodeParamKey(part: string): string {
  */
 function createFavoriteEntry(id: string, params: string): FavoriteEntry {
   return { id, params, ts: new Date().toISOString() };
+}
+
+/**
+ * The URL that opens a saved work.
+ *
+ * The saved params come first and keep the order they were saved in: the
+ * artwork's group keys are numbered by the position they appear at, so the
+ * text must not be rebuilt from a map. The page's own settings follow, so the
+ * work opens in the reader's language and in the panel they were looking at.
+ *
+ * `imageFormat` is left out on purpose: a saved work carries the format it
+ * was saved with, and the reader's current format must not override it.
+ *
+ * The result is a query string only. The link is a normal navigation, so the
+ * browser loads the page again with these params.
+ */
+function buildRestoreUrl(savedParams: string, currentSearch: string): string {
+  const current = new URLSearchParams(currentSearch);
+  const parts: string[] = [];
+  if (savedParams !== "") parts.push(savedParams);
+
+  for (const key of [...UI_CONFIG_DEFAULTS.keys(), LOCALE_URL_PARAM]) {
+    if (key === "imageFormat") continue;
+    // The last occurrence wins, the same rule the rest of the app follows.
+    const value = readLastParam(current, key);
+    if (value !== null) {
+      parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+    }
+  }
+
+  return parts.length === 0 ? "" : `?${parts.join("&")}`;
 }

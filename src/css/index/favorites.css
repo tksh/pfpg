@@ -1,0 +1,35 @@
+/* The favorites panel: a 3 × 3 grid of thumbnails inside the square frame
+   that the SVG source shares. */
+
+#favorites-panel {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+#favorites-grid {
+  display: grid;
+  /* Three by three fills the square frame; the rows are sized the same way,
+     so a cell stays square whatever the frame's size is. */
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 0.25rem;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.favorite-cell {
+  aspect-ratio: 1 / 1;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--color-button-border);
+  background-color: var(--color-bg);
+}
+
+.favorite-thumbnail {
+  inline-size: 100%;
+  block-size: 100%;
+  /* The artwork is not always square, so it is fitted into the cell instead
+     of being cut. */
+  object-fit: contain;
+}

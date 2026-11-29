@@ -180,7 +180,9 @@
 
     "favorites/canonical-id": "./src/js/page-specific/index/favorites/canonical-id.ts",
     "favorites/favorite-entry": "./src/js/page-specific/index/favorites/favorite-entry.ts",
+    "favorites/grid": "./src/js/page-specific/index/favorites/grid.ts",
     "favorites/init": "./src/js/page-specific/index/favorites/init.ts",
+    "favorites/render-thumbnail": "./src/js/page-specific/index/favorites/render-thumbnail.ts",
     "favorites/storage": "./src/js/page-specific/index/favorites/storage.ts",
 
     "svg-to-png": "./src/js/page-specific/index/svg-to-png.ts",
