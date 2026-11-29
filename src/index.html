@@ -704,8 +704,12 @@
               <!-- End of svgTextarea -->
             </div>
             <div id="favorites-panel" hidden>
-              <!-- The favorites grid is built here in a later step. -->
+              <!-- The saved works are drawn here as a 3 × 3 grid. -->
               <div id="favorites-grid"></div>
+              <!-- The message that stands in for the grid while the list is
+                empty. -->
+              <p id="favorites-empty" hidden
+                data-i18n="favorites.empty">You can add favorites with the "Add to favorites" button.</p>
             </div>
           </div>
           <!-- End of div side-panel-box -->
@@ -1006,7 +1010,7 @@
                   <li
                     data-i18n="footer.modalDialogs.imageOpt">Click/tap the rendered PNG image to access image optimization settings.</li>
                   <li
-                    data-i18n="footer.modalDialogs.svgInfo">Click/tap the source SVG input field to access optimization settings.</li>
+                    data-i18n="footer.modalDialogs.svgInfo">Switch the panel to SVG source, then click/tap the source SVG input field to access optimization settings.</li>
                 </ul>
               </dd>
             </dl>

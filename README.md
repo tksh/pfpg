@@ -17,6 +17,30 @@ Profile picture generator for
   decodes URL parameters back to SVG for verification. Available on either
   deployment above at the `/data-manipulator.html` path.
 
+## Favorites
+
+The square panel next to the output holds two views, chosen in the `UI` tab: the
+SVG source and the favorites list. The favorites list is the default.
+
+Saving a work stores its URL parameters in the browser's IndexedDB
+(`pfpg-favorites`), not on a server: the list belongs to the browser that made
+it. Each entry keeps the parameters that describe the work, so the thumbnail is
+drawn in the browser and a saved work opens again in the same tab.
+
+- `Add to favorites` saves the work on screen and uploads its image to
+  Cloudinary as a PNG named `<id>-png`, tagged `pfpg,favorites`. The upload is
+  what lets the OGP service show the work's image; it happens once per work, and
+  a failed upload leaves the work saved.
+- `Remove from favorites` takes the work out of the list. Open a work from the
+  list to reach the button. The uploaded image is not deleted.
+- The reset modal has a fourth group, `Favorites`, that clears the whole list.
+  It clears the database rather than the query string, and the page reloads only
+  after the database is cleared.
+
+The work's id is the canonical key of its drawing (`getSharedImageKeyHash()`),
+so two URLs that draw the same picture are the same work. `docs/favorites.md`
+describes the whole mechanism.
+
 ## Development
 
 ```sh

@@ -116,7 +116,28 @@ async function drawCurrentPage(): Promise<void> {
     if (cell !== null) gridElement.appendChild(cell);
   }
 
+  updateEmptyState(savedWorks.length);
   updatePagination();
+}
+
+/**
+ * Show the empty message while the list holds no work.
+ *
+ * The message stands in for the grid rather than joining it: the grid holds
+ * the works, and the number of its children has to stay the number of works.
+ */
+function updateEmptyState(workCount: number): void {
+  const gridElement = document.getElementById("favorites-grid");
+  if (gridElement === null) {
+    throw new Error("updateEmptyState: missing element #favorites-grid");
+  }
+  const emptyElement = document.getElementById("favorites-empty");
+  if (emptyElement === null) {
+    throw new Error("updateEmptyState: missing element #favorites-empty");
+  }
+  const isEmpty = workCount === 0;
+  gridElement.hidden = isEmpty;
+  emptyElement.hidden = !isEmpty;
 }
 
 /**

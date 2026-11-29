@@ -86,6 +86,7 @@ const ELEMENT_IDS = [
   "panel-info",
   "png-info",
   "favorites-grid",
+  "favorites-empty",
   "favorites-pagination",
   "favorites-page-indicator",
   "favorites-prev-page",

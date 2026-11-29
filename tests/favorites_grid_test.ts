@@ -85,6 +85,7 @@ async function withGrid(
 ): Promise<void> {
   const elements = new Map<string, FakeElement>([
     ["favorites-grid", makeElement()],
+    ["favorites-empty", makeElement()],
     ["panel-info", makeElement()],
     ["favorites-pagination", makeElement()],
     ["favorites-page-indicator", makeElement()],
@@ -216,6 +217,29 @@ Deno.test("the grid holds one cell per saved work", async () => {
     const grid = elements.get("favorites-grid")!;
     assertEquals(grid.children.length, 2);
     assertEquals(grid.children[0]!.className, "favorite-cell");
+  });
+});
+
+Deno.test("an empty list shows the message instead of the grid", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("", async () => {
+      await renderFavoritesGrid(storageOf([]), 1);
+    });
+    assertEquals(elements.get("favorites-empty")!.hidden, false);
+    assertEquals(elements.get("favorites-grid")!.hidden, true);
+  });
+});
+
+Deno.test("a list with works hides the message", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("", async () => {
+      await renderFavoritesGrid(
+        storageOf([entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z")]),
+        1,
+      );
+    });
+    assertEquals(elements.get("favorites-empty")!.hidden, true);
+    assertEquals(elements.get("favorites-grid")!.hidden, false);
   });
 });
 
