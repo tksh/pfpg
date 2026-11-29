@@ -70,6 +70,8 @@
   "output.downloadPng": "Download as PNG",
   "output.downloadSvg": "Download as SVG",
   "output.svgString.placeholder": "Enter the svg string",
+  "favorites.add": "Add to favorites",
+  "favorites.remove": "Remove from favorites",
   "favorites.count": "Favorites ({count})",
   "favorites.page": "{page} / {pages}",
   "favorites.prevPage": "Previous page",

@@ -70,6 +70,8 @@
   "output.downloadPng": "Descargar como PNG",
   "output.downloadSvg": "Descargar como SVG",
   "output.svgString.placeholder": "Introduce la cadena SVG",
+  "favorites.add": "Añadir a favoritos",
+  "favorites.remove": "Quitar de favoritos",
   "favorites.count": "Favoritos ({count})",
   "favorites.page": "{page} / {pages}",
   "favorites.prevPage": "Página anterior",

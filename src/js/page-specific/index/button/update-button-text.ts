@@ -6,7 +6,9 @@ import { t } from "i18n/i18n";
 
 export {
   initButtonActionSelect,
+  refreshActionButton,
   replaceButtonText,
+  setSvgButtonLabelProvider,
   syncCopyAvailability,
   updateButtonWithPngSize,
   updateButtonWithSvgSize,
@@ -23,6 +25,30 @@ interface ActionButtonState {
 }
 
 const buttonStates = new Map<string, ActionButtonState>();
+
+/**
+ * The label of the SVG action button when it is not doing the SVG action.
+ *
+ * The favorites panel gives the button a different job — adding the work on
+ * screen to the list, or taking it out again — and that module owns the
+ * label. Registering it here keeps the two apart: this module draws the SVG
+ * action, the other draws its own.
+ */
+type SvgButtonLabelProvider = () => string;
+
+let svgButtonLabelProvider: SvgButtonLabelProvider | null = null;
+
+/**
+ * Say who draws the SVG action button's label, or that nobody does.
+ *
+ * Passing null gives the button back to this module, which draws the SVG
+ * action on it.
+ */
+function setSvgButtonLabelProvider(
+  provider: SvgButtonLabelProvider | null,
+): void {
+  svgButtonLabelProvider = provider;
+}
 
 function getActionType(): "download" | "copy" {
   const actionSelect = document.getElementById("button-action") as
@@ -44,6 +70,15 @@ function renderActionButton(
   if (button === null) {
     throw new Error(`updateButtonText: missing element #${buttonId}`);
   }
+  if (buttonId === "svg-action-button" && svgButtonLabelProvider !== null) {
+    // The favorites panel owns this button's label. The size of a file says
+    // nothing about a favorite, so only the label is written.
+    const labelElement = document.createElement("span");
+    labelElement.textContent = svgButtonLabelProvider();
+    button.innerHTML = "";
+    button.appendChild(labelElement);
+    return;
+  }
   const state = buttonStates.get(buttonId) ?? {
     format: buttonId === "svg-action-button" ? "SVG" : "PNG",
     sizeText: "",
@@ -61,6 +96,17 @@ function renderActionButton(
     sizeSpan.textContent = state.sizeText;
     button.appendChild(sizeSpan);
   }
+}
+
+/**
+ * Draw an action button again, with the action the select asks for.
+ *
+ * The SVG action button's label follows the panel and the saved state, so it
+ * is drawn again whenever either changes. Drawing it again is also what
+ * restores it after a message replaced it.
+ */
+function refreshActionButton(buttonId: string): void {
+  renderActionButton(buttonId, getActionType());
 }
 
 function initButtonActionSelect(): void {

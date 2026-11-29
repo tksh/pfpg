@@ -3,6 +3,7 @@ import {
   copyPngToClipboard,
   copySvgToClipboard,
 } from "button/copy-to-clipboard";
+import { favoritesActionIsActive, runFavoritesAction } from "favorites/actions";
 
 // Initialize download/copy button for SVG and PNG
 
@@ -20,7 +21,15 @@ export function initDownloadButtons(): void {
 
 // 選択されているアクション を 実行する関数
 
-function executeActionForSvg(): void {
+async function executeActionForSvg(): Promise<void> {
+  // In the favorites panel the button adds the work on screen to the list, or
+  // takes it out again. The download and copy actions belong to the SVG
+  // panel.
+  if (favoritesActionIsActive()) {
+    await runFavoritesAction();
+    return;
+  }
+
   const actionSelect = document.getElementById("button-action") as
     | HTMLSelectElement
     | null;

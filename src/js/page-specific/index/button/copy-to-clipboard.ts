@@ -1,4 +1,5 @@
 import { getSvgString } from "button/download-as-file";
+import { refreshActionButton } from "button/update-button-text";
 import { t } from "i18n/i18n";
 import { getLastRenderedImage } from "svg-to-png";
 
@@ -30,12 +31,14 @@ async function copyPngToClipboard(): Promise<void> {
         "copyPngToClipboard: missing element #png-action-button",
       );
     }
-    const originalText = pngActionButtonElement.innerHTML;
 
     pngActionButtonElement.textContent = t("msg.copied");
 
+    // The button is drawn again rather than restored from a saved copy of
+    // its HTML: the panel may have changed in the meantime, and the button
+    // would then show a label that no longer belongs to it.
     setTimeout(() => {
-      pngActionButtonElement.innerHTML = originalText;
+      refreshActionButton("png-action-button");
     }, 1500);
   } catch (error) {
     console.error("Failed to copy the rendered image: ", error);
@@ -52,13 +55,15 @@ async function copySvgToClipboard(): Promise<void> {
     if (svgActionButtonElement === null) {
       throw new Error("copySvgToClipboard: missing element #svg-action-button");
     }
-    const originalHtml = svgActionButtonElement.innerHTML;
 
     // 成功メッセージを表示し、success-message クラスを追加
     svgActionButtonElement.textContent = t("msg.copied");
 
+    // The button is drawn again rather than restored from a saved copy of
+    // its HTML: the panel may have changed in the meantime, and the button
+    // would then show a label that no longer belongs to it.
     setTimeout(() => {
-      svgActionButtonElement.innerHTML = originalHtml;
+      refreshActionButton("svg-action-button");
     }, 1500);
   } catch (error) {
     console.error("Failed to copy SVG text: ", error);

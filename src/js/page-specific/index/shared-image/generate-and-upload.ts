@@ -1,6 +1,5 @@
 import { CLOUDINARY_CONFIG } from "shared-image/constants";
-import { getSharedImageKeyHash } from "shared-image/shared-image-key";
-import type { EncodedImage } from "state/image-encoder";
+import { getLastRenderedPngImage } from "svg-to-png";
 
 // Year/month of upload, used for Cloudinary tags (e.g. "2026", "2026-10")
 function getYearAndMonth(): { yyyy: number; yyyyMm: string } {
@@ -11,36 +10,38 @@ function getYearAndMonth(): { yyyy: number; yyyyMm: string } {
 }
 
 /**
- * Main function to upload a rendered image to Cloudinary
+ * Upload the image of a saved work to Cloudinary.
  *
- * The encoded image is uploaded as the renderer produced it: no resizing,
+ * The asset is named after the work's id, so the id of a saved work and the
+ * name of its uploaded image always agree. The image is always a PNG: the
+ * shared image is served from a `-png` asset, so a WebP preview would leave
+ * it missing.
+ *
+ * The uploaded pixels are the ones the renderer produced: no resizing,
  * centering or background compositing is applied here, so the uploaded
- * pixels and the previewed pixels are identical and independent of the
- * UI theme.
+ * pixels and the previewed pixels are identical and independent of the UI
+ * theme.
  *
- * @param {EncodedImage} image - The rendered artwork in the selected format
+ * Whether the work is uploaded at all is the caller's decision: the same work
+ * is saved once, so the same image is uploaded once.
+ *
+ * @param {string} canonicalId - The id of the saved work
  * @returns {Promise<string>} Final image URL
  */
-export async function uploadRenderedImage(
-  image: EncodedImage,
+export async function uploadFavoriteImage(
+  canonicalId: string,
 ): Promise<string> {
+  const publicId = `${canonicalId}-png`;
+
   try {
+    const image = await getLastRenderedPngImage();
+    if (image === null) {
+      throw new Error("uploadFavoriteImage: no rendered image to upload");
+    }
     const imageBlob = new Blob([image.bytes.slice()], { type: image.mimeType });
-
-    // Get 32 characters string hash from
-    const hashHexPadded = await getSharedImageKeyHash(
-      new URLSearchParams(globalThis.location.search),
-    );
-    // The key identifies the drawing, so both encodings of the same drawing
-    // would collide on one asset name. Suffixing the format lets the PNG and
-    // the WebP of a drawing coexist under one key.
-    const publicId = `${hashHexPadded}-${image.extension}`;
-
-    const imageUrl = await uploadToCloudinary(imageBlob, publicId);
-
-    return imageUrl;
+    return await uploadToCloudinary(imageBlob, publicId);
   } catch (error) {
-    console.error("Error generating image:", error);
+    console.error("Error uploading the favorite image:", error);
     throw error;
   }
 }

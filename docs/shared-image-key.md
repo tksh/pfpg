@@ -18,14 +18,14 @@ when it has to be bumped.
 - `server/ogp-render.ts` — `renderPipeline()` and `resolveImageMeta()`, the
   entry points the OGP service uses.
 - `src/js/page-specific/index/shared-image/generate-and-upload.ts` — uploads the
-  rendered image plus the raw params sidecar to Cloudinary.
+  rendered image of a saved work to Cloudinary.
 - `src/js/page-specific/index/shared-image/constants.ts` — the Cloudinary config
   (cloud name, API key, upload preset, sign endpoint).
 - `src/js/common-utils/read-url-params.ts` — `excludeStateKeys()`, the single
   definition of "which query keys are the app's own settings". The SVG
   generation and the key therefore cannot disagree about that.
-- `src/js/page-specific/index/svg-to-png.ts` — debounced OGP upload with a
-  same-image guard (see "Upload flow").
+- `src/js/page-specific/index/svg-to-png.ts` — holds the pixels of the latest
+  render and tells the listeners that a render happened (see "Upload flow").
 - `server/ogp-probe.ts` — the Deno Deploy app calls `renderPipeline()` and
   `resolveImageMeta()`, which share the browser's validators and key function,
   so browser and server compute identical keys for identical URLs.
@@ -208,10 +208,11 @@ them must not receive a key that another URL shares.
 
 ## Upload flow
 
-`uploadRenderedImage(image)` in `generate-and-upload.ts`:
+`uploadFavoriteImage(canonicalId)` in `generate-and-upload.ts`:
 
-1. Computes the key for the current page URL and forms
-   `publicId = <key>-<extension>`.
+1. Takes the id of the saved work and forms `publicId = <id>-png`. The format is
+   always PNG: a WebP render is re-encoded from the pixels the rasterizer
+   produced, so the picture is not drawn again.
 2. Requests an upload signature from the same-origin
    `POST /api/sign-cloudinary-upload` (`{ publicId, tags }`), then uploads the
    rendered bytes as-is — no resizing, centering or background compositing — to
@@ -221,6 +222,7 @@ them must not receive a key that another URL shares.
 
 The browser no longer uploads on every render: the upload happens when the user
 adds the artwork to their favorites, so the render path itself only rasterizes.
+The same work is uploaded once, and a failed upload leaves the work saved.
 
 ## Server-side reuse
 

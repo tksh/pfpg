@@ -13,7 +13,9 @@ export {
   executeSvg2png,
   getLastRasterizedPixels,
   getLastRenderedImage,
+  getLastRenderedPngImage,
   measureSvg2pngTime,
+  onRender,
   type RasterizedPixels,
   updateDimensionInfo,
 };
@@ -71,6 +73,41 @@ function getLastRasterizedPixels(): RasterizedPixels | null {
   return lastRasterizedPixels;
 }
 
+/**
+ * The latest render as a PNG.
+ *
+ * The favorites upload always stores a PNG: the shared image is served from a
+ * `-png` asset, so a WebP preview would leave it missing. A WebP render is
+ * re-encoded from the pixels the rasterizer produced; the picture itself is
+ * not rendered again.
+ */
+async function getLastRenderedPngImage(): Promise<EncodedImage | null> {
+  const image = lastRenderedImage;
+  if (image === null) return null;
+  if (image.extension === "png") return image;
+  const raster = lastRasterizedPixels;
+  if (raster === null) return null;
+  return await encodeRasterImage(raster.pixels, raster.width, raster.height, {
+    format: "png",
+  });
+}
+
+// The listeners that want to know that a render happened. The favorites
+// button asks whether the work on screen is a saved one, and the answer
+// changes with every render.
+const renderListeners: Array<() => void> = [];
+
+/**
+ * Register a listener for the render.
+ *
+ * The listener runs after a render, whether the drawing succeeded or not:
+ * the work on screen is described by the URL, which changed even when the
+ * drawing failed.
+ */
+function onRender(listener: () => void): void {
+  renderListeners.push(listener);
+}
+
 // svg2rgba() を呼び出し 処理時間を計測する measureSvg2pngTime() を実行し 処理時間結果を表示する
 async function executeSvg2png(
   event: { target: { value: string } },
@@ -101,6 +138,10 @@ async function executeSvg2png(
 
   // SVGファイルサイズを ダウンロードボタンに 表示する
   updateButtonWithSvgSize(svgString);
+
+  // The drawing is on screen now, so whatever the listeners derive from it
+  // can be answered.
+  for (const listener of renderListeners) listener();
 }
 
 // Rendering from SVG to pixels, then encoding them into the selected format

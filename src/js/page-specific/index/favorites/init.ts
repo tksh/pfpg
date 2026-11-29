@@ -1,3 +1,4 @@
+import { initFavoritesActions } from "favorites/actions";
 import { initFavoritesGrid, renderFavoritesGrid } from "favorites/grid";
 import { type FavoritesStorage, openFavoritesStorage } from "favorites/storage";
 
@@ -17,6 +18,7 @@ let storage: FavoritesStorage | null = null;
 async function initFavorites(): Promise<void> {
   storage = await openFavoritesStorage();
   initFavoritesGrid();
+  initFavoritesActions(storage);
   await renderFavoritesGrid(storage);
 }
 

@@ -70,6 +70,8 @@
   "output.downloadPng": "Unduh sebagai PNG",
   "output.downloadSvg": "Unduh sebagai SVG",
   "output.svgString.placeholder": "Masukkan string SVG",
+  "favorites.add": "Tambahkan ke favorit",
+  "favorites.remove": "Hapus dari favorit",
   "favorites.count": "Favorit ({count})",
   "favorites.page": "{page} / {pages}",
   "favorites.prevPage": "Halaman sebelumnya",

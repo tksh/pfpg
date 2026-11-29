@@ -70,6 +70,8 @@
   "output.downloadPng": "Скачать как PNG",
   "output.downloadSvg": "Скачать как SVG",
   "output.svgString.placeholder": "Введите строку SVG",
+  "favorites.add": "Добавить в избранное",
+  "favorites.remove": "Удалить из избранного",
   "favorites.count": "Избранное ({count})",
   "favorites.page": "{page} / {pages}",
   "favorites.prevPage": "Предыдущая страница",

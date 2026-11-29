@@ -178,6 +178,7 @@
     "shared-image/generate-and-upload": "./src/js/page-specific/index/shared-image/generate-and-upload.ts",
     "shared-image/shared-image-key": "./src/js/page-specific/index/shared-image/shared-image-key.ts",
 
+    "favorites/actions": "./src/js/page-specific/index/favorites/actions.ts",
     "favorites/canonical-id": "./src/js/page-specific/index/favorites/canonical-id.ts",
     "favorites/favorite-entry": "./src/js/page-specific/index/favorites/favorite-entry.ts",
     "favorites/grid": "./src/js/page-specific/index/favorites/grid.ts",

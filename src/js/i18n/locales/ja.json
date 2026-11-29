@@ -70,6 +70,8 @@
   "output.downloadPng": "PNG として保存",
   "output.downloadSvg": "SVG として保存",
   "output.svgString.placeholder": "SVG 文字列を入力",
+  "favorites.add": "お気に入りに追加",
+  "favorites.remove": "お気に入りから削除",
   "favorites.count": "お気に入り ({count})",
   "favorites.page": "{page} / {pages}",
   "favorites.prevPage": "前のページ",

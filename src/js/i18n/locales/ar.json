@@ -70,6 +70,8 @@
   "output.downloadPng": "تنزيل كـ PNG",
   "output.downloadSvg": "تنزيل كـ SVG",
   "output.svgString.placeholder": "أدخل سلسلة SVG",
+  "favorites.add": "إضافة إلى المفضلة",
+  "favorites.remove": "إزالة من المفضلة",
   "favorites.count": "المفضلة ({count})",
   "favorites.page": "{page} / {pages}",
   "favorites.prevPage": "الصفحة السابقة",
