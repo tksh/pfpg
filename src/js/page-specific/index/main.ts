@@ -37,7 +37,7 @@ import {
   initTopHeavyRatioSelect,
   initWidthNarrownessSelect,
 } from "tab-canvas/shape-to-trim-listener";
-import { initFavorites } from "favorites/init";
+import { favoritesStorage, initFavorites } from "favorites/init";
 import { initColorFormatSelect } from "tab-lines/color-format";
 import { initOptionDetailsToggleListener } from "tab-lines/details-toggle-listener";
 import { initGroupColorsInputs } from "tab-lines/group-colors-listener";
@@ -253,7 +253,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initImageOptimization();
 
   // Modal - Reset settings
-  initResetSettings();
+  initResetSettings(favoritesStorage());
 
   // Add event lister to viewport for continuous resizing the output boxes (PNG and SVG)
   initViewportLister();

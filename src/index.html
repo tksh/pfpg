@@ -932,8 +932,23 @@
                     data-i18n="reset.svgOptimization.details">All settings in the modal window accessed via the SVG textarea.</p>
                 </div>
               </div>
+
+              <!-- The saved works are not in the URL, so this group clears the
+                database instead of the query string. -->
+              <div class="input-group">
+                <input type="checkbox" id="favorites" name="favorites"
+                  value="enabled">
+                <label for="favorites"
+                  data-i18n="reset.favorites">Favorites</label>
+                <div class="example padding-inline-start-1">
+                  <p
+                    data-i18n-html="reset.favorites.details">All works saved in the <i>Favorites</i> list.</p>
+                </div>
+              </div>
             </fieldset>
           </form>
+          <p id="reset-error" role="alert" hidden
+            data-i18n="reset.favorites.failed">The favorites could not be cleared. The page was not reloaded.</p>
           <div id="reset-button-box">
             <button id="reset-settings"
               data-i18n="reset.clearAndReload">Clear and Reload</button>

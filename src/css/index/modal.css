@@ -169,6 +169,14 @@ div#reset-button-box {
   text-align: center;
 }
 
+/* The warning that the favorites could not be cleared. The reset did not
+ * finish, so the page was not reloaded and the list is still on disk. The
+ * line is capped so that the message does not widen the whole modal. */
+p#reset-error {
+  max-inline-size: 30rem;
+  margin-block: 0.5rem 1rem;
+}
+
 /* The image optimization results: one row per format, filling in as its
  * encode finishes, under a heading row. The table's five columns are format
  * name / size value / size unit / elapsed time / download button. Each unit
