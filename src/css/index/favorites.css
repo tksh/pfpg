@@ -11,6 +11,13 @@
   overflow: hidden;
 }
 
+/* The `hidden` attribute has to win over the grid display above. Without this
+   rule the panel stays on screen while the SVG source is on screen, and its
+   cells run over the button below the frame. */
+#favorites-panel[hidden] {
+  display: none;
+}
+
 #favorites-grid,
 #favorites-empty {
   grid-area: 1 / 1;

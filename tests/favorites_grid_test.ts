@@ -473,3 +473,45 @@ Deno.test("the pagination follows the panel switch", async () => {
     });
   });
 });
+
+// The thumbnails live in the panel that shares the frame with the SVG source.
+// The panel is hidden while the source is on screen, and the works are still
+// there when the panel comes back: the switch hides a panel, it does not
+// empty the list.
+
+Deno.test("the favorites panel is hidden while the SVG source is on screen", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      applySidePanel("favorites");
+      await renderFavoritesGrid(
+        storageOf([entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z")]),
+        1,
+      );
+      assertEquals(elements.get("favorites-panel")!.hidden, false);
+
+      applySidePanel("svg");
+      assertEquals(elements.get("favorites-panel")!.hidden, true);
+      assertEquals(elements.get("svg-panel")!.hidden, false);
+    });
+  });
+});
+
+Deno.test("the works are still there when the favorites panel comes back", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("?sidePanel=favorites", async () => {
+      applySidePanel("favorites");
+      await renderFavoritesGrid(
+        storageOf([entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z")]),
+        1,
+      );
+
+      applySidePanel("svg");
+      applySidePanel("favorites");
+
+      assertEquals(elements.get("favorites-panel")!.hidden, false);
+      const grid = elements.get("favorites-grid")!;
+      assertEquals(grid.children.length, 1);
+      assertEquals(grid.hidden, false);
+    });
+  });
+});
