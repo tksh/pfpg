@@ -27,9 +27,9 @@ the decision-maker; you are the implementer and the verifier.
 Concretely:
 
 - **Plan before you act.** For any task that touches more than one file, or that
-  touches a non-trivial function, produce a written plan first. Save it under
-  `./docs/` with a filename starting with `yyyy-mm-dd-` and wait for the human
-  to approve.
+  touches a non-trivial function, produce a written plan first. Save it in the
+  external repository (under the project's dated directory) rather than under
+  `./docs/`, and wait for the human to approve.
 - **Smallest possible diff.** Do not refactor, rename, or "improve" code that is
   not directly in scope.
 - **No new dependencies without justification.** If you want to add a package,
@@ -52,22 +52,24 @@ Concretely:
 
 ### Read only when the task references it
 
-- Files under `./docs/` are **task-specific**. Read one only when the human
-  explicitly references it, or when the task description names it. Do not
-  pre-emptively read every markdown file in `./docs/`.
+- Files under `./docs/` document finalized specifications and are
+  **task-specific**. Read one only when the human explicitly references it, or
+  when the task description names it. Do not pre-emptively read every markdown
+  file in `./docs/`.
 
 ### Writing documentation
 
-- During implementation, place plan documents directly under `./docs/` with a
-  filename starting with `yyyy-mm-dd-` (e.g. `./docs/yyyy-mm-dd-<topic>.md`).
-- Do not include plan documents in commits for this repository (`pfpg`). Keep
-  them uncommitted (`git add` not run) throughout development.
-- Leave plan documents uncommitted until the human gives explicit instructions
-  on moving or archiving them after the task is completed.
-- The human may ask for a document to live in an external repository: a private
-  one that collects the documents of this and of the related projects. Refer to
-  it only as "the external repository", and do not name it in what you write
-  here.
+- `./docs/` is reserved exclusively for **finalized specifications**. Do not
+  place work-in-progress plans, investigation memos, checklists, or reports
+  under `./docs/`. Write or update files under `./docs/` only when recording
+  finalized specifications agreed upon for the task.
+- Place working documents used during planning and implementation (plans,
+  investigation memos, review notes, implementation checklists/reports) in **the
+  external repository**: a private one that collects the documents of this and
+  of the related projects. Refer to it only as "the external repository", and do
+  not name it in what you write here.
+- If the external repository is unavailable in the current workspace, ask the
+  human where to place working documents instead of putting drafts in `./docs/`.
 
 ### Never read
 
