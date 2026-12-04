@@ -90,6 +90,9 @@
   justify-content: center;
   gap: 0.5rem;
   inline-size: 100%;
+  /* The PNG side gets this gap from #img-box's bottom margin. The row sits
+     between the frame and the action button, so it carries the same gap. */
+  margin-block-end: 1.5rem;
 }
 
 /* The `hidden` attribute has to win over the flex display above. */
@@ -113,4 +116,14 @@
 #favorites-page-indicator {
   min-inline-size: 4rem;
   text-align: center;
+  /* A plain span has no themed colour of its own; take the one the rest of
+     the page's text uses instead of the browser's black default. */
+  color: var(--color-text);
+}
+
+/* Keep the row's lower gap in step with the PNG image's smaller margin. */
+@media screen and (max-width: 512px) {
+  #favorites-pagination {
+    margin-block-end: 1rem;
+  }
 }
