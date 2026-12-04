@@ -92,10 +92,21 @@ button on a cell: removing a work is done on the opened page, in two steps.
 A work that cannot be drawn is skipped with an error in the console; the other
 works are still shown.
 
+The cell of the work on screen is marked while that work is in the list: it
+carries `is-active` and `aria-current="page"`, and a second, translucent line is
+drawn outside its own border without changing anything inside the cell. The mark
+follows the canonical id, so an edit that changes the picture takes it away,
+while a page setting or `imageFormat` leaves it in place. An edit moves the mark
+without drawing the thumbnails again.
+
 The pagination row sits below the square frame, outside it. The page number
 lives in memory: it is a view of the list, not a state of the artwork, so it
-does not belong in the URL. Saving a work returns to the first page, and
-removing one clamps the page to the list that is left.
+does not belong in the URL. At startup the grid opens on the page that holds the
+work on screen — index `i` in the newest-first list gives page
+`floor(i / 9) + 1` — so the marked cell is visible. A work outside the list
+opens page one. A click on a cell reloads the page with that work's parameters,
+and the new startup opens the same page again. Saving a work returns to the
+first page, and removing one clamps the page to the list that is left.
 
 ## The button
 

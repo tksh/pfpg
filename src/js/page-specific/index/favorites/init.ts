@@ -1,4 +1,7 @@
-import { initFavoritesActions } from "favorites/actions";
+import {
+  initFavoritesActions,
+  syncFavoritesButtonState,
+} from "favorites/actions";
 import { initFavoritesGrid, renderFavoritesGrid } from "favorites/grid";
 import { type FavoritesStorage, openFavoritesStorage } from "favorites/storage";
 
@@ -19,7 +22,10 @@ async function initFavorites(): Promise<void> {
   storage = await openFavoritesStorage();
   initFavoritesGrid();
   initFavoritesActions(storage);
-  await renderFavoritesGrid(storage);
+  // Resolve the work on screen before the first draw: the grid opens on the
+  // page that holds it, and its cell is marked from the start.
+  await syncFavoritesButtonState();
+  await renderFavoritesGrid(storage, undefined, { focusActiveWork: true });
 }
 
 /**

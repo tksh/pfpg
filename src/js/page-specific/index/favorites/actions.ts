@@ -4,7 +4,7 @@ import {
 } from "button/update-button-text";
 import { computeCanonicalId } from "favorites/canonical-id";
 import { extractFavoriteParams } from "favorites/favorite-entry";
-import { renderFavoritesGrid } from "favorites/grid";
+import { renderFavoritesGrid, setActiveFavoriteId } from "favorites/grid";
 import { type FavoritesStorage } from "favorites/storage";
 import { t } from "i18n/i18n";
 import { uploadFavoriteImage } from "shared-image/generate-and-upload";
@@ -223,7 +223,9 @@ async function addWork(
 ): Promise<void> {
   await favoritesStorage.add(work.id, work.params);
 
-  // The new work is the newest one, so it belongs on the first page.
+  // The new work is the newest one, so it belongs on the first page, and it
+  // is the work on screen, so its cell is marked as soon as the page is drawn.
+  setActiveFavoriteId(work.id);
   await renderFavoritesGrid(favoritesStorage, 1);
   currentWorkIsSaved = true;
   refreshActionButton("svg-action-button");
@@ -249,8 +251,9 @@ async function removeWork(
 ): Promise<void> {
   await favoritesStorage.remove(work.id);
 
-  // The page is clamped: when the last work of the last page is removed, the
-  // list moves back to the page that still has works.
+  // The work is no longer in the list, so no cell is the current one. The
+  // page stays where the reader was, clamped when the list got shorter.
+  setActiveFavoriteId(null);
   await renderFavoritesGrid(favoritesStorage);
   currentWorkIsSaved = false;
   refreshActionButton("svg-action-button");
@@ -262,22 +265,29 @@ async function removeWork(
  * The work on screen changes with every render, and so does the answer, so
  * the check runs again on every render. It is asynchronous: the id of the
  * work is computed from the params, and the list is read from the database.
+ * The id is returned so the first draw can open the page that holds the work.
  */
-async function syncFavoritesButtonState(): Promise<void> {
+async function syncFavoritesButtonState(): Promise<string | null> {
   const generation = ++syncGeneration;
+  let currentWorkId: string | null = null;
   try {
     if (storage === null) {
+      if (generation !== syncGeneration) return null;
       currentWorkIsSaved = false;
-      return;
+      setActiveFavoriteId(null);
+      return null;
     }
     const params = extractFavoriteParams(globalThis.location.search);
     const id = await computeCanonicalId(params);
     const entry = await storage.get(id);
-    if (generation !== syncGeneration) return;
+    if (generation !== syncGeneration) return null;
+    currentWorkId = id;
     currentWorkIsSaved = entry !== undefined;
+    setActiveFavoriteId(id);
   } catch (error) {
-    if (generation !== syncGeneration) return;
+    if (generation !== syncGeneration) return null;
     currentWorkIsSaved = false;
+    setActiveFavoriteId(null);
     console.error(
       "favorites: cannot read the saved state of the work on screen",
       error,
@@ -286,4 +296,5 @@ async function syncFavoritesButtonState(): Promise<void> {
   if (favoritesActionIsActive()) {
     refreshActionButton("svg-action-button");
   }
+  return currentWorkId;
 }

@@ -1,8 +1,10 @@
 import { assertEquals } from "@std/assert";
+import { type FavoriteEntry } from "favorites/favorite-entry";
 import {
   clampFavoritesPage,
   FAVORITES_PER_PAGE,
   favoritesPageCount,
+  findFavoritePage,
 } from "favorites/grid";
 
 // The favorites list is shown nine works at a time. The page count and the
@@ -48,4 +50,31 @@ Deno.test("a page past the end falls back to the last one", () => {
 Deno.test("a page before the first one falls back to the first", () => {
   assertEquals(clampFavoritesPage(0, 3), 1);
   assertEquals(clampFavoritesPage(-2, 3), 1);
+});
+
+// The first draw opens the page of the work on screen. The list is already
+// newest first when this is called, so only the position is needed.
+
+function works(count: number): FavoriteEntry[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `id-${index}`,
+    params: "",
+    ts: "2026-12-03T00:00:00.000Z",
+  }));
+}
+
+Deno.test("the first nine works are on page one", () => {
+  assertEquals(findFavoritePage(works(10), "id-0"), 1);
+  assertEquals(findFavoritePage(works(10), "id-8"), 1);
+});
+
+Deno.test("the tenth work is on page two", () => {
+  assertEquals(findFavoritePage(works(10), "id-9"), 2);
+  assertEquals(findFavoritePage(works(19), "id-18"), 3);
+});
+
+Deno.test("a work outside the list has no page to open", () => {
+  assertEquals(findFavoritePage(works(10), "missing"), null);
+  assertEquals(findFavoritePage(works(10), null), null);
+  assertEquals(findFavoritePage([], "id-0"), null);
 });

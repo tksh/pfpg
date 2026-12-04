@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import {
   addCurrentToFavorites,
   favoritesActionIsActive,
@@ -7,7 +7,9 @@ import {
   runFavoritesAction,
   syncFavoritesButtonState,
 } from "favorites/actions";
+import { computeCanonicalId } from "favorites/canonical-id";
 import { type FavoriteEntry } from "favorites/favorite-entry";
+import { renderFavoritesGrid, setActiveFavoriteId } from "favorites/grid";
 import { type FavoritesStorage } from "favorites/storage";
 import { applySidePanel } from "tab-ui/side-panel";
 
@@ -20,6 +22,12 @@ import { applySidePanel } from "tab-ui/side-panel";
 // the grid are built with `document.createElement` and filled into the
 // elements the script finds by id.
 
+interface FakeClassList {
+  add(name: string): void;
+  remove(name: string): void;
+  contains(name: string): boolean;
+}
+
 interface FakeElement {
   hidden: boolean;
   disabled: boolean;
@@ -27,6 +35,7 @@ interface FakeElement {
   innerHTML: string;
   textContent: string;
   className: string;
+  classList: FakeClassList;
   href: string;
   src: string;
   alt: string;
@@ -35,6 +44,7 @@ interface FakeElement {
   listeners: Map<string, Array<() => void | Promise<void>>>;
   appendChild(child: FakeElement): void;
   setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
   addEventListener(type: string, listener: () => void | Promise<void>): void;
 }
 
@@ -43,7 +53,10 @@ function makeElement(): FakeElement {
   const attributes = new Map<string, string>();
   const listeners = new Map<string, Array<() => void | Promise<void>>>();
   let innerHTML = "";
-  return {
+  let className = "";
+  const classNames = (): Set<string> =>
+    new Set(className.split(/\s+/).filter((name) => name !== ""));
+  const element: FakeElement = {
     get innerHTML() {
       return innerHTML;
     },
@@ -55,7 +68,27 @@ function makeElement(): FakeElement {
     disabled: false,
     value: "",
     textContent: "",
-    className: "",
+    get className() {
+      return className;
+    },
+    set className(value: string) {
+      className = value;
+    },
+    classList: {
+      add(name) {
+        const names = classNames();
+        names.add(name);
+        className = [...names].join(" ");
+      },
+      remove(name) {
+        const names = classNames();
+        names.delete(name);
+        className = [...names].join(" ");
+      },
+      contains(name) {
+        return classNames().has(name);
+      },
+    },
     href: "",
     src: "",
     alt: "",
@@ -68,12 +101,16 @@ function makeElement(): FakeElement {
     setAttribute(name: string, value: string) {
       attributes.set(name, value);
     },
+    removeAttribute(name: string) {
+      attributes.delete(name);
+    },
     addEventListener(type: string, listener: () => void | Promise<void>) {
       const registered = listeners.get(type) ?? [];
       registered.push(listener);
       listeners.set(type, registered);
     },
   };
+  return element;
 }
 
 const SVG_STRING =
@@ -364,5 +401,85 @@ Deno.test("a work that cannot be saved is not saved", async () => {
         assertEquals(buttonText(elements), "Add to favorites");
       },
     );
+  });
+});
+
+// Saving and removing also move the mark: the work the button acts on is the
+// work on screen. Removing leaves the reader on the same page when it still
+// holds works.
+
+Deno.test("adding marks the saved work's cell on the first page", async () => {
+  await withApp(async (elements) => {
+    await withLocation(`?${PARAMS}&sidePanel=favorites`, async () => {
+      applySidePanel("favorites");
+      const storage = storageOf();
+      initFavoritesActions(
+        storage,
+        () => Promise.resolve("https://example.test/image.png"),
+      );
+      await syncFavoritesButtonState();
+
+      await addCurrentToFavorites();
+
+      const cell = elements.get("favorites-grid")!.children[0]!;
+      assertEquals(
+        cell.attributes.get("data-favorite-id"),
+        storage.entries[0]!.id,
+      );
+      assertEquals(cell.classList.contains("is-active"), true);
+      assertEquals(cell.attributes.get("aria-current"), "page");
+    });
+  });
+});
+
+Deno.test("removing clears the mark and keeps the page", async () => {
+  await withApp(async (elements) => {
+    await withLocation(`?${PARAMS}&sidePanel=favorites`, async () => {
+      applySidePanel("favorites");
+      const currentId = await computeCanonicalId(PARAMS);
+      const entries: FavoriteEntry[] = [];
+      for (let i = 0; i < 9; i++) {
+        entries.push({
+          id: `other-${i}`,
+          params: `${PARAMS}&title=~work-${i}`,
+          ts: "2026-11-29T11:00:00.000Z",
+        });
+      }
+      entries.push({
+        id: currentId,
+        params: PARAMS,
+        ts: "2026-11-29T10:00:00.000Z",
+      });
+      for (let i = 0; i < 2; i++) {
+        entries.push({
+          id: `last-${i}`,
+          params: `${PARAMS}&title=~last-${i}`,
+          ts: "2026-11-29T09:00:00.000Z",
+        });
+      }
+      const storage = storageOf(entries);
+      initFavoritesActions(storage, () => Promise.resolve("image.png"));
+      await syncFavoritesButtonState();
+      setActiveFavoriteId(currentId);
+      await renderFavoritesGrid(storage, 2);
+      assert(
+        elements.get("favorites-grid")!.children.some((cell) =>
+          cell.classList.contains("is-active")
+        ),
+      );
+
+      await removeCurrentFromFavorites();
+
+      assertEquals(storage.entries.length, 11);
+      assertEquals(
+        elements.get("favorites-page-indicator")!.textContent,
+        "2 / 2",
+      );
+      assert(
+        elements.get("favorites-grid")!.children.every((cell) =>
+          !cell.classList.contains("is-active")
+        ),
+      );
+    });
   });
 });

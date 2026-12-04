@@ -12,8 +12,10 @@ export {
   clampFavoritesPage,
   FAVORITES_PER_PAGE,
   favoritesPageCount,
+  findFavoritePage,
   initFavoritesGrid,
   renderFavoritesGrid,
+  setActiveFavoriteId,
 };
 
 /**
@@ -29,6 +31,14 @@ const FAVORITES_PER_PAGE = 9;
 let savedWorks: FavoriteEntry[] = [];
 let currentPage = 1;
 let currentPageCount = 1;
+
+// The canonical id of the work on screen. The grid marks the cell with this
+// id, so the mark follows the artwork rather than the URL text.
+let activeFavoriteId: string | null = null;
+
+// The cells on the current page, kept so a change of the work on screen can
+// update their marks without drawing the thumbnails again.
+let renderedCells: Array<{ element: HTMLElement; id: string }> = [];
 
 /**
  * How many pages a list of this many works takes.
@@ -48,6 +58,22 @@ function favoritesPageCount(workCount: number): number {
  */
 function clampFavoritesPage(page: number, pageCount: number): number {
   return Math.min(Math.max(page, 1), pageCount);
+}
+
+/**
+ * The page that holds a work in a list ordered newest first.
+ *
+ * `null` means the work is not in the list, so there is no page to open; the
+ * caller then keeps the page it already has.
+ */
+function findFavoritePage(
+  works: FavoriteEntry[],
+  id: string | null,
+): number | null {
+  if (id === null) return null;
+  const index = works.findIndex((work) => work.id === id);
+  if (index === -1) return null;
+  return Math.floor(index / FAVORITES_PER_PAGE) + 1;
 }
 
 /**
@@ -73,6 +99,12 @@ function initFavoritesGrid(): void {
   onSidePanelChange(() => updatePaginationVisibility());
 }
 
+interface RenderFavoritesGridOptions {
+  // Open the page that holds the work on screen. Only the first draw asks for
+  // this: saving and removing keep the page the reader is looking at.
+  focusActiveWork?: boolean;
+}
+
 /**
  * Draw the favorites grid.
  *
@@ -81,16 +113,21 @@ function initFavoritesGrid(): void {
  * order does not jump around when the reader saves a work twice.
  *
  * The page defaults to the one the reader is on. A newly saved work asks for
- * the first page, because that is where it appears.
+ * the first page, because that is where it appears. The first draw of a page
+ * asks for the work on screen instead, so its marked cell is visible.
  */
 async function renderFavoritesGrid(
   storage: FavoritesStorage | null,
-  page: number = currentPage,
+  page?: number,
+  options: RenderFavoritesGridOptions = {},
 ): Promise<void> {
   const entries = storage === null ? [] : await storage.list();
   savedWorks = sortByNewestFirst(entries);
   setFavoritesCount(savedWorks.length);
-  currentPage = page;
+  const focusedPage = options.focusActiveWork
+    ? findFavoritePage(savedWorks, activeFavoriteId)
+    : null;
+  currentPage = page ?? focusedPage ?? currentPage;
   await drawCurrentPage();
 }
 
@@ -110,10 +147,14 @@ async function drawCurrentPage(): Promise<void> {
   currentPage = clampFavoritesPage(currentPage, currentPageCount);
 
   gridElement.innerHTML = "";
+  renderedCells = [];
   const start = (currentPage - 1) * FAVORITES_PER_PAGE;
   for (const entry of savedWorks.slice(start, start + FAVORITES_PER_PAGE)) {
     const cell = await createFavoriteCell(entry);
-    if (cell !== null) gridElement.appendChild(cell);
+    if (cell !== null) {
+      gridElement.appendChild(cell);
+      renderedCells.push({ element: cell, id: entry.id });
+    }
   }
 
   updateEmptyState(savedWorks.length);
@@ -169,6 +210,32 @@ function sortByNewestFirst(entries: FavoriteEntry[]): FavoriteEntry[] {
 }
 
 /**
+ * Mark the cell of the work on screen.
+ *
+ * The renderer fires often while settings change. Only the marks are moved
+ * here: the thumbnails and the page stay as they are, so editing a colour does
+ * not draw nine images again.
+ */
+function setActiveFavoriteId(id: string | null): void {
+  if (id === activeFavoriteId) return;
+  activeFavoriteId = id;
+  for (const cell of renderedCells) {
+    if (cell.id === id) markCellActive(cell.element);
+    else clearCellActive(cell.element);
+  }
+}
+
+function markCellActive(cell: HTMLElement): void {
+  cell.classList.add("is-active");
+  cell.setAttribute("aria-current", "page");
+}
+
+function clearCellActive(cell: HTMLElement): void {
+  cell.classList.remove("is-active");
+  cell.removeAttribute("aria-current");
+}
+
+/**
  * Build one cell: a link that opens the saved work, holding its thumbnail.
  *
  * The cell is a plain link. Removing a work from the list is done on the
@@ -194,7 +261,9 @@ async function createFavoriteCell(
   const link = document.createElement("a");
   link.className = "favorite-cell";
   link.href = buildRestoreUrl(entry.params, globalThis.location.search);
+  link.setAttribute("data-favorite-id", entry.id);
   link.setAttribute("aria-label", cellLabel(entry));
+  if (entry.id === activeFavoriteId) markCellActive(link);
 
   const image = document.createElement("img");
   image.className = "favorite-thumbnail";

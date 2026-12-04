@@ -30,6 +30,9 @@
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
   gap: 0.25rem;
+  /* The active cell's outer ring reaches 2px past its border. The panel
+     clips its edges, so leave room for it without moving the frame. */
+  padding: 2px;
   inline-size: 100%;
   block-size: 100%;
 }
@@ -59,6 +62,15 @@
   overflow: hidden;
   border: 1px solid var(--color-button-border);
   background-color: var(--color-bg);
+}
+
+/* A second line outside the cell's own border, with a gap of the panel's
+   background between them. The masks keep the same translucency as the
+   border in every theme, and nothing inside the cell changes size. */
+.favorite-cell.is-active {
+  box-shadow:
+    0 0 0 1px var(--color-bg),
+    0 0 0 2px var(--color-button-border);
 }
 
 .favorite-thumbnail {

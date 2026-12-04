@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "@std/assert";
-import { renderFavoritesGrid } from "favorites/grid";
+import { renderFavoritesGrid, setActiveFavoriteId } from "favorites/grid";
 import { type FavoriteEntry } from "favorites/favorite-entry";
 import { type FavoritesStorage } from "favorites/storage";
 import { applySidePanel } from "tab-ui/side-panel";
@@ -13,6 +13,12 @@ import { applySidePanel } from "tab-ui/side-panel";
 // builds its cells with `document.createElement` and fills the grid element
 // it finds by id.
 
+interface FakeClassList {
+  add(name: string): void;
+  remove(name: string): void;
+  contains(name: string): boolean;
+}
+
 interface FakeElement {
   hidden: boolean;
   disabled: boolean;
@@ -20,6 +26,7 @@ interface FakeElement {
   innerHTML: string;
   textContent: string;
   className: string;
+  classList: FakeClassList;
   href: string;
   src: string;
   alt: string;
@@ -28,6 +35,7 @@ interface FakeElement {
   listeners: Map<string, Array<() => void | Promise<void>>>;
   appendChild(child: FakeElement): void;
   setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
   addEventListener(type: string, listener: () => void | Promise<void>): void;
   click(): Promise<void>;
 }
@@ -37,7 +45,10 @@ function makeElement(): FakeElement {
   const attributes = new Map<string, string>();
   const listeners = new Map<string, Array<() => void | Promise<void>>>();
   let innerHTML = "";
-  return {
+  let className = "";
+  const classNames = (): Set<string> =>
+    new Set(className.split(/\s+/).filter((name) => name !== ""));
+  const element: FakeElement = {
     get innerHTML() {
       return innerHTML;
     },
@@ -49,7 +60,27 @@ function makeElement(): FakeElement {
     disabled: false,
     value: "",
     textContent: "",
-    className: "",
+    get className() {
+      return className;
+    },
+    set className(value: string) {
+      className = value;
+    },
+    classList: {
+      add(name) {
+        const names = classNames();
+        names.add(name);
+        className = [...names].join(" ");
+      },
+      remove(name) {
+        const names = classNames();
+        names.delete(name);
+        className = [...names].join(" ");
+      },
+      contains(name) {
+        return classNames().has(name);
+      },
+    },
     href: "",
     src: "",
     alt: "",
@@ -61,6 +92,9 @@ function makeElement(): FakeElement {
     },
     setAttribute(name: string, value: string) {
       attributes.set(name, value);
+    },
+    removeAttribute(name: string) {
+      attributes.delete(name);
     },
     addEventListener(type: string, listener: () => void | Promise<void>) {
       const registered = listeners.get(type) ?? [];
@@ -75,6 +109,7 @@ function makeElement(): FakeElement {
       }
     },
   };
+  return element;
 }
 
 const SVG_STRING =
@@ -513,5 +548,118 @@ Deno.test("the works are still there when the favorites panel comes back", async
       assertEquals(grid.children.length, 1);
       assertEquals(grid.hidden, false);
     });
+  });
+});
+
+// The cell of the work on screen carries a mark that says which drawing the
+// page is showing. Only that cell has it, and it follows the work across page
+// turns and parameter edits without drawing the thumbnails again.
+
+Deno.test("only the cell of the work on screen is marked", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("", async () => {
+      setActiveFavoriteId("id-1");
+      await renderFavoritesGrid(storageOf(works(12)), 1);
+    });
+    const cells = elements.get("favorites-grid")!.children;
+    assertEquals(cells.length, 9);
+    for (const [index, cell] of cells.entries()) {
+      const active = index === 1;
+      assertEquals(cell.classList.contains("is-active"), active);
+      assertEquals(
+        cell.attributes.get("aria-current"),
+        active ? "page" : undefined,
+      );
+      assertEquals(cell.attributes.get("data-favorite-id"), `id-${index}`);
+    }
+  });
+});
+
+Deno.test("the mark survives a page turn and the way back", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("", async () => {
+      const { initFavoritesGrid } = await import("favorites/grid");
+      initFavoritesGrid();
+      setActiveFavoriteId("id-0");
+      await renderFavoritesGrid(storageOf(works(10)), 1);
+
+      await elements.get("favorites-next-page")!.click();
+      assert(
+        elements.get("favorites-grid")!.children.every((cell) =>
+          !cell.classList.contains("is-active")
+        ),
+      );
+
+      await elements.get("favorites-prev-page")!.click();
+      assertEquals(
+        elements.get("favorites-grid")!.children[0]!.classList.contains(
+          "is-active",
+        ),
+        true,
+      );
+    });
+  });
+});
+
+Deno.test("changing the work on screen moves the mark without redrawing", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("", async () => {
+      setActiveFavoriteId(null);
+      await renderFavoritesGrid(storageOf(works(3)), 1);
+      const grid = elements.get("favorites-grid")!;
+      const children = grid.children;
+      const innerHTML = grid.innerHTML;
+
+      setActiveFavoriteId("id-1");
+      assertEquals(children[1]!.classList.contains("is-active"), true);
+      assertEquals(children[1]!.attributes.get("aria-current"), "page");
+
+      setActiveFavoriteId("id-2");
+      assertEquals(children[1]!.classList.contains("is-active"), false);
+      assertEquals(children[1]!.attributes.has("aria-current"), false);
+      assertEquals(children[2]!.classList.contains("is-active"), true);
+
+      setActiveFavoriteId(null);
+      assertEquals(children[2]!.classList.contains("is-active"), false);
+      assertEquals(children[2]!.attributes.has("aria-current"), false);
+
+      assert(grid.children === children);
+      assertEquals(grid.innerHTML, innerHTML);
+    });
+  });
+});
+
+Deno.test("the first draw opens the page that holds the work on screen", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("", async () => {
+      setActiveFavoriteId("id-9");
+      await renderFavoritesGrid(storageOf(works(10)), undefined, {
+        focusActiveWork: true,
+      });
+    });
+    assertEquals(
+      elements.get("favorites-page-indicator")!.textContent,
+      "2 / 2",
+    );
+    const cell = elements.get("favorites-grid")!.children[0]!;
+    assertEquals(cell.attributes.get("data-favorite-id"), "id-9");
+    assertEquals(cell.classList.contains("is-active"), true);
+  });
+});
+
+Deno.test("the first draw stays on page one for a work outside the list", async () => {
+  await withGrid(async (elements) => {
+    await withLocation("", async () => {
+      setActiveFavoriteId(null);
+      await renderFavoritesGrid(storageOf(works(10)), 1);
+      setActiveFavoriteId("missing");
+      await renderFavoritesGrid(storageOf(works(10)), undefined, {
+        focusActiveWork: true,
+      });
+    });
+    assertEquals(
+      elements.get("favorites-page-indicator")!.textContent,
+      "1 / 2",
+    );
   });
 });
