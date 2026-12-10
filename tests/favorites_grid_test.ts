@@ -3,6 +3,7 @@ import { renderFavoritesGrid, setActiveFavoriteId } from "favorites/grid";
 import { type FavoriteEntry } from "favorites/favorite-entry";
 import { type FavoritesStorage } from "favorites/storage";
 import { applySidePanel } from "tab-ui/side-panel";
+import { type FakeElement, makeElement, withFakeDocument } from "./fake_dom.ts";
 
 // The grid is the list of saved works: a link per work, holding the
 // thumbnail drawn from the saved params. The list is ordered by the time the
@@ -12,105 +13,6 @@ import { applySidePanel } from "tab-ui/side-panel";
 // The DOM is stubbed the way `side_panel_setting_test.ts` does it: the grid
 // builds its cells with `document.createElement` and fills the grid element
 // it finds by id.
-
-interface FakeClassList {
-  add(name: string): void;
-  remove(name: string): void;
-  contains(name: string): boolean;
-}
-
-interface FakeElement {
-  hidden: boolean;
-  disabled: boolean;
-  value: string;
-  innerHTML: string;
-  textContent: string;
-  className: string;
-  classList: FakeClassList;
-  href: string;
-  src: string;
-  alt: string;
-  attributes: Map<string, string>;
-  children: FakeElement[];
-  listeners: Map<string, Array<() => void | Promise<void>>>;
-  appendChild(child: FakeElement): void;
-  setAttribute(name: string, value: string): void;
-  removeAttribute(name: string): void;
-  addEventListener(type: string, listener: () => void | Promise<void>): void;
-  click(): Promise<void>;
-}
-
-function makeElement(): FakeElement {
-  const children: FakeElement[] = [];
-  const attributes = new Map<string, string>();
-  const listeners = new Map<string, Array<() => void | Promise<void>>>();
-  let innerHTML = "";
-  let className = "";
-  const classNames = (): Set<string> =>
-    new Set(className.split(/\s+/).filter((name) => name !== ""));
-  const element: FakeElement = {
-    get innerHTML() {
-      return innerHTML;
-    },
-    set innerHTML(value: string) {
-      innerHTML = value;
-      children.length = 0;
-    },
-    hidden: false,
-    disabled: false,
-    value: "",
-    textContent: "",
-    get className() {
-      return className;
-    },
-    set className(value: string) {
-      className = value;
-    },
-    classList: {
-      add(name) {
-        const names = classNames();
-        names.add(name);
-        className = [...names].join(" ");
-      },
-      remove(name) {
-        const names = classNames();
-        names.delete(name);
-        className = [...names].join(" ");
-      },
-      contains(name) {
-        return classNames().has(name);
-      },
-    },
-    href: "",
-    src: "",
-    alt: "",
-    attributes,
-    children,
-    listeners,
-    appendChild(child: FakeElement) {
-      children.push(child);
-    },
-    setAttribute(name: string, value: string) {
-      attributes.set(name, value);
-    },
-    removeAttribute(name: string) {
-      attributes.delete(name);
-    },
-    addEventListener(type: string, listener: () => void | Promise<void>) {
-      const registered = listeners.get(type) ?? [];
-      registered.push(listener);
-      listeners.set(type, registered);
-    },
-    async click() {
-      // The real DOM ignores what a listener returns, but the test needs the
-      // promise the page drawing returns, so it is passed on.
-      for (const listener of listeners.get("click") ?? []) {
-        await listener();
-      }
-    },
-  };
-  return element;
-}
 
 const SVG_STRING =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"></svg>';
@@ -132,35 +34,7 @@ async function withGrid(
   ]);
   elements.get("svg-string")!.value = SVG_STRING;
 
-  const originalDocument = Object.getOwnPropertyDescriptor(
-    globalThis,
-    "document",
-  );
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: {
-      getElementById(id: string) {
-        return elements.get(id) ?? null;
-      },
-      querySelector(selector: string) {
-        const id = selector.startsWith("#") ? selector.slice(1) : "";
-        return elements.get(id) ?? null;
-      },
-      createElement() {
-        return makeElement();
-      },
-    },
-  });
-
-  try {
-    await run(elements);
-  } finally {
-    if (originalDocument === undefined) {
-      Reflect.deleteProperty(globalThis, "document");
-    } else {
-      Object.defineProperty(globalThis, "document", originalDocument);
-    }
-  }
+  await withFakeDocument(elements, run);
 }
 
 /** Run with a URL, so the restore links carry the page's own settings. */
