@@ -38,6 +38,7 @@ import {
   initWidthNarrownessSelect,
 } from "tab-canvas/shape-to-trim-listener";
 import { favoritesStorage, initFavorites } from "favorites/init";
+import { withSharedHash } from "favorites/share-url";
 import { initColorFormatSelect } from "tab-lines/color-format";
 import { initOptionDetailsToggleListener } from "tab-lines/details-toggle-listener";
 import { initGroupColorsInputs } from "tab-lines/group-colors-listener";
@@ -117,7 +118,11 @@ const startupPromise = (async function (): Promise<void> {
     globalThis.history.pushState(
       {},
       "",
-      globalThis.location.pathname + artworkUrl.search,
+      withSharedHash(
+        globalThis.location.pathname,
+        artworkUrl.search,
+        globalThis.location.hash,
+      ),
     );
   }
 
