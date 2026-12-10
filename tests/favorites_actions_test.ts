@@ -218,6 +218,17 @@ function storageOf(entries: FavoriteEntry[] = []): FavoritesStorage & {
       this.entries.push(entry);
       return Promise.resolve();
     },
+    addMany(entries: FavoriteEntry[]) {
+      for (const entry of entries) stored.set(entry.id, entry);
+      return Promise.resolve();
+    },
+    replaceAll(entries: FavoriteEntry[]) {
+      stored.clear();
+      for (const entry of entries) stored.set(entry.id, entry);
+      this.entries.length = 0;
+      this.entries.push(...entries);
+      return Promise.resolve();
+    },
     get(id: string) {
       return Promise.resolve(stored.get(id));
     },

@@ -22,6 +22,8 @@ const STORE_NAME = "favorites";
  */
 interface FavoritesDatabase {
   put(entry: FavoriteEntry): Promise<void>;
+  addMany(entries: FavoriteEntry[]): Promise<void>;
+  replaceAll(entries: FavoriteEntry[]): Promise<void>;
   get(id: string): Promise<FavoriteEntry | undefined>;
   getAll(): Promise<FavoriteEntry[]>;
   delete(id: string): Promise<void>;
@@ -36,6 +38,8 @@ interface FavoritesDatabase {
  */
 interface FavoritesStorage {
   add(id: string, params: string): Promise<void>;
+  addMany(entries: FavoriteEntry[]): Promise<void>;
+  replaceAll(entries: FavoriteEntry[]): Promise<void>;
   get(id: string): Promise<FavoriteEntry | undefined>;
   list(): Promise<FavoriteEntry[]>;
   remove(id: string): Promise<void>;
@@ -52,6 +56,8 @@ function createFavoritesStorage(
       if (await database.get(id)) return;
       await database.put(createFavoriteEntry(id, params));
     },
+    addMany: (entries: FavoriteEntry[]) => database.addMany(entries),
+    replaceAll: (entries: FavoriteEntry[]) => database.replaceAll(entries),
     get: (id: string) => database.get(id),
     list: () => database.getAll(),
     remove: (id: string) => database.delete(id),
@@ -102,6 +108,8 @@ function createIndexedDbDatabase(database: IDBDatabase): FavoritesDatabase {
     put: async (entry) => {
       await runTransaction(database, "readwrite", (store) => store.put(entry));
     },
+    addMany: (entries) => addManyToDatabase(database, entries),
+    replaceAll: (entries) => replaceAllInDatabase(database, entries),
     get: async (id) => {
       // The DOM types leave `get` untyped, so the record's shape is stated
       // here instead of flowing through as `any`.
@@ -125,6 +133,71 @@ function createIndexedDbDatabase(database: IDBDatabase): FavoritesDatabase {
       await runTransaction(database, "readwrite", (store) => store.clear());
     },
   };
+}
+
+/**
+ * Add the entries that are neither stored nor repeated inside the batch.
+ *
+ * One readwrite transaction carries the read and every put, so the batch lands
+ * as a unit. The puts are issued from the `getAll` success event, which is
+ * still inside the transaction's own task.
+ */
+function addManyToDatabase(
+  database: IDBDatabase,
+  entries: FavoriteEntry[],
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const existingIds = new Set<string>();
+    const batchIds = new Set<string>();
+
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error("IndexedDB transaction failed"));
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("IndexedDB transaction aborted"));
+
+    const request = store.getAll() as IDBRequest<FavoriteEntry[]>;
+    request.onerror = () => {
+      reject(request.error ?? new Error("IndexedDB request failed"));
+    };
+    request.onsuccess = () => {
+      for (const entry of request.result) existingIds.add(entry.id);
+      for (const entry of entries) {
+        if (existingIds.has(entry.id) || batchIds.has(entry.id)) continue;
+        batchIds.add(entry.id);
+        store.put(entry);
+      }
+    };
+  });
+}
+
+/**
+ * Replace the whole store in one transaction: clear, then put every entry.
+ */
+function replaceAllInDatabase(
+  database: IDBDatabase,
+  entries: FavoriteEntry[],
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error("IndexedDB transaction failed"));
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("IndexedDB transaction aborted"));
+
+    try {
+      store.clear();
+      for (const entry of entries) store.put(entry);
+    } catch (error) {
+      transaction.abort();
+      reject(error);
+    }
+  });
 }
 
 /**

@@ -204,6 +204,8 @@ function entry(id: string, params: string, ts: string): FavoriteEntry {
 function storageOf(entries: FavoriteEntry[]): FavoritesStorage {
   return {
     add: () => Promise.resolve(),
+    addMany: () => Promise.resolve(),
+    replaceAll: () => Promise.resolve(),
     get: (id: string) =>
       Promise.resolve(entries.find((item) => item.id === id)),
     list: () => Promise.resolve([...entries]),

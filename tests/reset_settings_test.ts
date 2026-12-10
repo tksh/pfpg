@@ -51,6 +51,8 @@ function storageOf(): {
   const state = { cleared: 0, fail: false };
   const storage: FavoritesStorage = {
     add: () => Promise.resolve(),
+    addMany: () => Promise.resolve(),
+    replaceAll: () => Promise.resolve(),
     get: () => Promise.resolve(undefined),
     list: () => Promise.resolve([]),
     remove: () => Promise.resolve(),

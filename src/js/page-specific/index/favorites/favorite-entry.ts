@@ -97,8 +97,12 @@ function decodeParamKey(part: string): string {
  * The timestamp is the moment of the save, in ISO 8601 UTC with
  * milliseconds, so the list can be ordered by it.
  */
-function createFavoriteEntry(id: string, params: string): FavoriteEntry {
-  return { id, params, ts: new Date().toISOString() };
+function createFavoriteEntry(
+  id: string,
+  params: string,
+  ts: string = new Date().toISOString(),
+): FavoriteEntry {
+  return { id, params, ts };
 }
 
 /**
