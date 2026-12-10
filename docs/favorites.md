@@ -20,7 +20,13 @@ how the list is drawn, and what the buttons do.
 - `src/js/page-specific/index/favorites/actions.ts` — the button: add, remove,
   the label, and the upload.
 - `src/js/page-specific/index/favorites/init.ts` — opens the database at startup
-  and hands it to the grid and the actions.
+  and hands it to the grid, the actions, and the share UI.
+- `src/js/page-specific/index/favorites/share-url.ts` — the shared URL fragment:
+  encode, decode, limits, and trimming.
+- `src/js/page-specific/index/favorites/share-import.ts` — resolves the shared
+  items to ids, counts them, and writes the set in one transaction.
+- `src/js/page-specific/index/favorites/share-ui.ts` — the import and export
+  dialogs, the share button, the notice, and `hashchange`.
 - `src/js/page-specific/index/tab-ui/side-panel.ts` — the two views that share
   the square frame, and which one is on screen.
 - `src/js/page-specific/index/shared-image/generate-and-upload.ts` — the
@@ -141,11 +147,105 @@ database before it reloads the page. If the clear fails, the page is not
 reloaded: a reload would show an empty list while the works are still on disk.
 The reader is told that the reset did not finish.
 
+## Sharing
+
+The favorites list can be carried in a URL fragment and read by another browser.
+Nothing is uploaded: the fragment is read on the receiving page.
+
+### The URL
+
+```text
+https://pfpg.netlify.app/?<artwork query>#fav=<payload>
+https://pfpg.netlify.app/#fav=<payload>
+https://pfpg.netlify.app/?lang=ja#fav=<payload>
+```
+
+`#fav=` holds `base64url(deflate(JSON))`. The JSON is
+`{"v":1,"items":["<saved params>", ...]}`, newest first. An unknown version, an
+extra key, a non-string item, or a payload that is not valid base64url, deflate,
+UTF-8, or JSON is rejected as a whole. An item that is empty, starts with `?`,
+contains `#`, or is not a work after `extractFavoriteParams()` is skipped and
+counted; duplicate items are dropped.
+
+The artwork query is optional. The exporter includes it when
+`extractFavoriteParams(location.search)` succeeds, so a chat service's OGP
+preview and older clients still show one work. A query that is longer than 8,192
+bytes is dropped and the URL still works without it. UI settings and `lang` are
+never part of a shared URL: they describe the page, not the list.
+
+A URL with no artwork query opens a random showcase work, and the startup URL
+keeps the `#fav=` fragment. Other fragments keep the old behavior.
+
+### Importing
+
+Opening a valid `#fav=` URL shows the import dialog. It previews every shared
+item in pages of nine, with the 3 × 3 shape of the grid, so the reader can see
+the whole set before choosing a save action. The dialog also shows the number of
+shared items, the number of current favorites, the number of items that could
+not be read, and the received URL for copying or forwarding.
+
+The dialog changes nothing by itself. The fragment is removed only after a save
+succeeds; cancel, the close control, Escape, an invalid payload, and a failed
+save leave it in place, so the URL remains the copy of the set.
+
+- **Add all** keeps the current list and adds works that are not saved yet.
+- **Replace with the shared set** swaps the whole list. The dialog says that
+  this cannot be undone.
+
+Both actions resolve every shared item to its canonical id first, with progress
+and a cancel that writes nothing. A failed resolve is skipped; a work that is
+already saved keeps its stored params and timestamp; a repeated id is counted
+once and the first (newest) item wins. The final write is one IndexedDB
+transaction: `addMany` for a union, or `replaceAll` for a replacement. A
+replacement that fails leaves the old list in place.
+
+After a successful save the fragment is removed, the dialog closes, the
+favorites panel is redrawn at page one, and a notice reports the counts: new,
+already saved, invalid, and duplicate; a replacement also reports how many
+current works were dropped. The panel itself is not switched.
+
+When `storage` is null (for example, a private browsing mode without IndexedDB),
+the dialog still previews the set and copies the URL, but the save buttons are
+disabled and the dialog says why.
+
+### Exporting
+
+The share button beside the SVG action button is shown while the favorites panel
+is open. It opens a dialog that builds the URL when it opens, from the current
+list ordered newest first and the current artwork query. Nothing is cached:
+closing the dialog drops the URL and opening it again rebuilds it.
+
+The URL is trimmed to `1,048,576 - 8,192` bytes (the margin below Firefox's 1
+MiB limit), keeping the newest works, and the JSON is bounded to 4 MiB. The
+dialog reports the included count as `M works` or `N of M works` and reminds the
+reader that some chat apps cut long URLs. The URL field is read-only,
+`dir="ltr"`, and is the manual fallback when the clipboard is unavailable.
+
+An empty list, a null `storage`, and a browser without `CompressionStream` each
+show the reason and leave the copy control disabled.
+
+### Limits and privacy
+
+| Item                 | Value                                                  |
+| -------------------- | ------------------------------------------------------ |
+| Export URL           | `1,048,576 - 8,192` bytes, measured with `TextEncoder` |
+| Import URL           | `1,048,576` bytes                                      |
+| Decompressed payload | `4 MiB`, stopped while streaming                       |
+| Saved item params    | `MAX_FAVORITE_PARAMS_LENGTH` (8,192 bytes)             |
+| Number of items      | no limit; the import always offers a cancel            |
+
+The fragment is never sent to the server: the browser decodes it and draws the
+thumbnails locally. A shared item is passed through `extractFavoriteParams()`,
+so a URL cannot set the receiver's UI settings or `lang`. The OGP preview works
+only when the URL carries an artwork query; without it the page still opens the
+set.
+
 ## What is not stored
 
 - The UI settings and `lang`: they describe the page, not the drawing.
 - The file format of the upload: the upload is always a PNG.
 - The Cloudinary assets of removed works: removing a work does not delete the
   uploaded image.
-- A JSONL file, a URL fragment, or a server-side list of the reader's favorites.
-  The list is the browser's own.
+- A JSONL file or a server-side list of the reader's favorites. The list is the
+  browser's own. A `#fav=` fragment is a copy that the reader shares; the site
+  does not store it and the fragment is not sent to the server.
