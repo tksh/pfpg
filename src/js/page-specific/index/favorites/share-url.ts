@@ -198,6 +198,10 @@ async function decodeSharePayload(
     items.push(normalized);
   }
 
+  if (items.length === 0) {
+    throw new ShareDecodeError("Shared favorites payload has no readable item");
+  }
+
   return { items, skipped };
 }
 

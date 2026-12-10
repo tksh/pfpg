@@ -313,6 +313,22 @@ Deno.test("a valid shared set opens the import dialog", async () => {
   });
 });
 
+Deno.test("an empty shared set is not opened as an import", async () => {
+  const payload = await encodeShareItems([]);
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage: new FakeStorage([]),
+    quiet: true,
+  }, (harness) => {
+    assertEquals(harness.elements.get("favorites-import-modal")!.open, false);
+    assertEquals(
+      harness.elements.get("favorites-share-notice")!.textContent,
+      "Could not load the shared set.",
+    );
+    assertEquals(harness.location.hash, `#fav=${payload}`);
+  });
+});
+
 Deno.test("the preview pages through every shared item", async () => {
   const payload = await encodeShareItems(sharedItems(10));
   await withShareUi({

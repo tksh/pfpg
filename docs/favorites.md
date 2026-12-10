@@ -165,7 +165,8 @@ https://pfpg.netlify.app/?lang=ja#fav=<payload>
 extra key, a non-string item, or a payload that is not valid base64url, deflate,
 UTF-8, or JSON is rejected as a whole. An item that is empty, starts with `?`,
 contains `#`, or is not a work after `extractFavoriteParams()` is skipped and
-counted; duplicate items are dropped.
+counted; duplicate items are dropped. A set with no readable item is rejected
+like any other invalid payload.
 
 The artwork query is optional. The exporter includes it when
 `extractFavoriteParams(location.search)` succeeds, so a chat service's OGP

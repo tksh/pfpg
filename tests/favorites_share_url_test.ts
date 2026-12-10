@@ -88,11 +88,19 @@ Deno.test("the item list must be an array of strings", async () => {
 Deno.test("an item with a fragment, a leading query mark, or no text is skipped", async () => {
   const payload = await payloadOfJson({
     v: 1,
-    items: ["", "?bits=~7", "bits=~7#section", "a".repeat(8_193)],
+    items: ["bits=~7", "", "?bits=~5", "bits=~5#section", "a".repeat(8_193)],
   });
   const decoded = await decodeSharePayload(payload);
-  assertEquals(decoded.items, []);
+  assertEquals(decoded.items, ["bits=~7"]);
   assertEquals(decoded.skipped, 4);
+});
+
+Deno.test("a set with no readable item is rejected", async () => {
+  const payload = await payloadOfJson({ v: 1, items: [] });
+  await assertRejects(() => decodeSharePayload(payload), ShareDecodeError);
+
+  const allInvalid = await payloadOfJson({ v: 1, items: ["", "?bits=~7"] });
+  await assertRejects(() => decodeSharePayload(allInvalid), ShareDecodeError);
 });
 
 Deno.test("items are normalized and exact duplicates are dropped", async () => {
