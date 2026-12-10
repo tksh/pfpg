@@ -1,5 +1,10 @@
-import { FAVORITES_PER_PAGE } from "favorites/grid";
+import { FAVORITES_PER_PAGE, renderFavoritesGrid } from "favorites/grid";
 import { renderThumbnailUri } from "favorites/render-thumbnail";
+import {
+  applyImport,
+  type ImportCounts,
+  prepareImport,
+} from "favorites/share-import";
 import { decodeSharePayload, SHARE_HASH_PREFIX } from "favorites/share-url";
 import { type FavoritesStorage } from "favorites/storage";
 import { t } from "i18n/i18n";
@@ -29,7 +34,10 @@ let receivedUrl = "";
 
 // Whether a save is running. A hashchange is ignored while it is, so the set
 // cannot be swapped under a write.
-const modalIsRunning = false;
+let modalIsRunning = false;
+
+// The abort control of the running save, if there is one.
+let abortController: AbortController | null = null;
 
 let noticeTimer: number | undefined;
 
@@ -64,11 +72,24 @@ function wireImportDialog(): void {
   getButton("favorites-import-close").addEventListener("click", () => {
     closeImportModal();
   });
+  getButton("favorites-import-add").addEventListener("click", async () => {
+    await saveSharedSet("merge");
+  });
+  getButton("favorites-import-replace").addEventListener("click", async () => {
+    await saveSharedSet("replace");
+  });
+  getButton("favorites-import-abort").addEventListener("click", () => {
+    abortController?.abort();
+  });
 
   const dialog = getDialog("favorites-import-modal");
   dialog.addEventListener("close", () => {
     // A draw that is still running must not land in a closed dialog.
     previewGeneration++;
+  });
+  dialog.addEventListener("cancel", (event) => {
+    // Escape must not close the dialog while the write is being prepared.
+    if (modalIsRunning) event.preventDefault();
   });
 
   updateStorageAvailability();
@@ -233,9 +254,105 @@ async function copyReceivedUrl(): Promise<void> {
 
 function updateStorageAvailability(): void {
   const unavailable = storage === null;
-  getButton("favorites-import-add").disabled = unavailable;
-  getButton("favorites-import-replace").disabled = unavailable;
+  const disabled = unavailable || modalIsRunning;
+  getButton("favorites-import-add").disabled = disabled;
+  getButton("favorites-import-replace").disabled = disabled;
+  getButton("favorites-import-close").disabled = modalIsRunning;
   getElement("favorites-import-storage-note").hidden = !unavailable;
+  getElement("favorites-import-irreversible").hidden = unavailable;
+}
+
+/**
+ * Resolve every item, then write the set in one transaction.
+ *
+ * Nothing is written until every id is resolved, so a cancel or a failure
+ * leaves the list as it was. The fragment is removed only after the write
+ * succeeds.
+ */
+async function saveSharedSet(mode: "merge" | "replace"): Promise<void> {
+  if (storage === null || modalIsRunning) return;
+  const favoritesStorage = storage;
+  const controller = new AbortController();
+  abortController = controller;
+  setRunning(true);
+  updateImportProgress(0, sharedItems.length);
+
+  try {
+    const prepared = await prepareImport(sharedItems, favoritesStorage, {
+      signal: controller.signal,
+      onProgress: updateImportProgress,
+    });
+    if (prepared === null) {
+      // The reader cancelled: the database was never touched.
+      setRunning(false);
+      return;
+    }
+
+    await applyImport(mode, prepared, favoritesStorage);
+    await finishImport(mode, prepared.counts, favoritesStorage);
+  } catch (error) {
+    console.error("favorites: cannot save the shared set", error);
+    showNotice(t("favorites.import.saveFailed"));
+    setRunning(false);
+  } finally {
+    abortController = null;
+  }
+}
+
+async function finishImport(
+  mode: "merge" | "replace",
+  counts: ImportCounts,
+  favoritesStorage: FavoritesStorage,
+): Promise<void> {
+  removeSharedFragment();
+  closeImportModal();
+  setRunning(false);
+
+  try {
+    await renderFavoritesGrid(favoritesStorage, 1);
+  } catch (error) {
+    // The list was saved; a redraw failure must not be reported as a failed
+    // save.
+    console.error("favorites: cannot redraw the saved list", error);
+  }
+
+  showNotice(
+    mode === "merge"
+      ? t("favorites.import.result.added", {
+        newly: counts.newly,
+        existing: counts.existing,
+        invalid: counts.invalid,
+        duplicate: counts.duplicate,
+      })
+      : t("favorites.import.result.replaced", {
+        shared: counts.unique,
+        newly: counts.newly,
+        remaining: counts.remaining,
+        invalid: counts.invalid,
+        duplicate: counts.duplicate,
+      }),
+  );
+}
+
+function setRunning(running: boolean): void {
+  modalIsRunning = running;
+  getElement("favorites-import-progress").hidden = !running;
+  getButton("favorites-import-abort").hidden = !running;
+  updateStorageAvailability();
+}
+
+function updateImportProgress(done: number, total: number): void {
+  const progress = getElement("favorites-import-progress");
+  progress.hidden = false;
+  progress.textContent = t("favorites.import.progress", { done, total });
+}
+
+function removeSharedFragment(): void {
+  globalThis.history.replaceState(
+    {},
+    "",
+    `${globalThis.location.pathname}${globalThis.location.search}`,
+  );
 }
 
 async function handleHashChange(): Promise<void> {

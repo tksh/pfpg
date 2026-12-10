@@ -1,4 +1,5 @@
 import { assert, assertEquals } from "@std/assert";
+import { computeCanonicalId } from "favorites/canonical-id";
 import { type FavoriteEntry } from "favorites/favorite-entry";
 import { encodeShareItems } from "favorites/share-url";
 import { initFavoritesShare } from "favorites/share-ui";
@@ -20,6 +21,7 @@ function fixtureParams(name: string): string {
 }
 
 const PARAMS = fixtureParams("showcase-202401_001.search.txt");
+const OTHER_PARAMS = fixtureParams("showcase-202412_001.search.txt");
 
 function sharedItems(count: number): string[] {
   return Array.from(
@@ -41,6 +43,7 @@ class FakeStorage implements FavoritesStorage {
   listCalls = 0;
   addManyCalls = 0;
   replaceAllCalls = 0;
+  failWrites = false;
 
   constructor(entries: FavoriteEntry[]) {
     this.entries = entries;
@@ -50,13 +53,20 @@ class FakeStorage implements FavoritesStorage {
     return Promise.resolve();
   }
 
-  addMany(): Promise<void> {
+  addMany(entries: FavoriteEntry[]): Promise<void> {
+    if (this.failWrites) return Promise.reject(new Error("write failed"));
     this.addManyCalls++;
+    for (const entry of entries) {
+      if (this.entries.some((stored) => stored.id === entry.id)) continue;
+      this.entries.push({ ...entry });
+    }
     return Promise.resolve();
   }
 
-  replaceAll(): Promise<void> {
+  replaceAll(entries: FavoriteEntry[]): Promise<void> {
+    if (this.failWrites) return Promise.reject(new Error("write failed"));
     this.replaceAllCalls++;
+    this.entries = entries.map((entry) => ({ ...entry }));
     return Promise.resolve();
   }
 
@@ -99,6 +109,7 @@ interface Setup {
   search?: string;
   storage: FavoritesStorage | null;
   clipboardFails?: boolean;
+  quiet?: boolean;
 }
 
 function makeElements(): Map<string, FakeElement> {
@@ -226,6 +237,13 @@ async function withShareUi(
     },
   });
 
+  const originalWarn = console.warn;
+  const originalError = console.error;
+  if (setup.quiet) {
+    console.warn = () => {};
+    console.error = () => {};
+  }
+
   try {
     await initFavoritesShare(setup.storage);
     await run({
@@ -243,6 +261,8 @@ async function withShareUi(
     restoreProperty("navigator", originalNavigator);
     restoreProperty("addEventListener", originalAddEventListener);
     restoreProperty("history", originalHistory);
+    console.warn = originalWarn;
+    console.error = originalError;
   }
 }
 
@@ -320,6 +340,7 @@ Deno.test("an invalid payload tells the reader and leaves the URL", async () => 
   await withShareUi({
     hash: "#fav=!!!",
     storage: new FakeStorage([]),
+    quiet: true,
   }, (harness) => {
     assertEquals(
       harness.elements.get("favorites-import-modal")!.open,
@@ -380,6 +401,7 @@ Deno.test("an invalid hashchange closes an open dialog", async () => {
   await withShareUi({
     hash: `#fav=${payload}`,
     storage: new FakeStorage([]),
+    quiet: true,
   }, async (harness) => {
     assertEquals(harness.elements.get("favorites-import-modal")!.open, true);
     harness.location.hash = "#fav=!!!";
@@ -448,4 +470,130 @@ Deno.test("the URL field is marked left-to-right", async () => {
     /id="favorites-import-url"[^>]*readonly[^>]*dir="ltr"/.test(html),
     "the received URL must stay readable under RTL locales",
   );
+});
+
+function distinctItems(): string[] {
+  return [PARAMS, OTHER_PARAMS];
+}
+
+Deno.test("adding a set writes once, clears the fragment and redraws", async () => {
+  const existingId = await computeCanonicalId(PARAMS);
+  const storage = new FakeStorage([{
+    id: existingId,
+    params: PARAMS,
+    ts: "2000-01-01T00:00:00.000Z",
+  }]);
+  const payload = await encodeShareItems(distinctItems());
+
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage,
+  }, async (harness) => {
+    await harness.elements.get("favorites-import-add")!.click();
+
+    assertEquals(storage.addManyCalls, 1);
+    assertEquals(storage.replaceAllCalls, 0);
+    assertEquals(harness.elements.get("favorites-import-modal")!.open, false);
+    assertEquals(harness.location.hash, "");
+    assertEquals(harness.location.href, "https://example.test/index.html");
+    assertEquals(
+      harness.elements.get("favorites-grid")!.children.length,
+      2,
+    );
+    assertEquals(
+      harness.elements.get("favorites-share-notice")!.textContent,
+      "Added: 1 new / 1 already saved / 0 unreadable / 0 duplicate",
+    );
+  });
+});
+
+Deno.test("replacing a set writes once and reports the removed works", async () => {
+  const firstId = await computeCanonicalId(PARAMS);
+  const secondId = await computeCanonicalId(OTHER_PARAMS);
+  const storage = new FakeStorage([
+    { id: firstId, params: PARAMS, ts: "2000-01-01T00:00:00.000Z" },
+    { id: secondId, params: OTHER_PARAMS, ts: "2000-01-02T00:00:00.000Z" },
+  ]);
+  const payload = await encodeShareItems(distinctItems());
+
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage,
+  }, async (harness) => {
+    await harness.elements.get("favorites-import-replace")!.click();
+
+    assertEquals(storage.addManyCalls, 0);
+    assertEquals(storage.replaceAllCalls, 1);
+    assertEquals(harness.location.hash, "");
+    assertEquals(
+      harness.elements.get("favorites-grid")!.children.length,
+      2,
+    );
+    assertEquals(
+      harness.elements.get("favorites-share-notice")!.textContent,
+      "Replaced with 2 works: 0 new / 0 removed / 0 unreadable / 0 duplicate",
+    );
+  });
+});
+
+Deno.test("cancelling writes nothing and keeps the dialog and the URL", async () => {
+  const storage = new FakeStorage([]);
+  const payload = await encodeShareItems(distinctItems());
+  let prevented = false;
+
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage,
+  }, async (harness) => {
+    const add = harness.elements.get("favorites-import-add")!;
+    const modal = harness.elements.get("favorites-import-modal")!;
+    const saving = add.click();
+
+    // The save disables the buttons before its first await, and Escape is
+    // held back while it runs.
+    assertEquals(add.disabled, true);
+    await modal.dispatch("cancel", {
+      preventDefault() {
+        prevented = true;
+      },
+    });
+    assertEquals(prevented, true);
+
+    await harness.elements.get("favorites-import-abort")!.click();
+    await saving;
+
+    assertEquals(storage.addManyCalls, 0);
+    assertEquals(storage.replaceAllCalls, 0);
+    assertEquals(modal.open, true);
+    assertEquals(harness.location.hash, `#fav=${payload}`);
+    assertEquals(add.disabled, false);
+  });
+});
+
+Deno.test("a failed write is reported and leaves the fragment", async () => {
+  const storage = new FakeStorage([]);
+  storage.failWrites = true;
+  const payload = await encodeShareItems(distinctItems());
+
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage,
+    quiet: true,
+  }, async (harness) => {
+    await harness.elements.get("favorites-import-add")!.click();
+
+    assertEquals(harness.location.hash, `#fav=${payload}`);
+    assertEquals(
+      harness.elements.get("favorites-import-modal")!.open,
+      true,
+    );
+    assertEquals(
+      harness.elements.get("favorites-share-notice")!.textContent,
+      "Could not save. Your favorites were not changed.",
+    );
+    assertEquals(
+      harness.elements.get("favorites-import-add")!.disabled,
+      false,
+    );
+  });
 });

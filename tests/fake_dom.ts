@@ -30,12 +30,15 @@ interface FakeElement {
   open: boolean;
   attributes: Map<string, string>;
   children: FakeElement[];
-  listeners: Map<string, Array<() => void | Promise<void>>>;
+  listeners: Map<string, Array<(event?: unknown) => void | Promise<void>>>;
   appendChild(child: FakeElement): void;
   setAttribute(name: string, value: string): void;
   removeAttribute(name: string): void;
-  addEventListener(type: string, listener: () => void | Promise<void>): void;
-  dispatch(type: string): Promise<void>;
+  addEventListener(
+    type: string,
+    listener: (event?: unknown) => void | Promise<void>,
+  ): void;
+  dispatch(type: string, event?: unknown): Promise<void>;
   click(): Promise<void>;
   showModal(): void;
   close(): void;
@@ -44,7 +47,10 @@ interface FakeElement {
 function makeElement(): FakeElement {
   const children: FakeElement[] = [];
   const attributes = new Map<string, string>();
-  const listeners = new Map<string, Array<() => void | Promise<void>>>();
+  const listeners = new Map<
+    string,
+    Array<(event?: unknown) => void | Promise<void>>
+  >();
   let innerHTML = "";
   let className = "";
   let open = false;
@@ -107,14 +113,17 @@ function makeElement(): FakeElement {
     removeAttribute(name: string) {
       attributes.delete(name);
     },
-    addEventListener(type: string, listener: () => void | Promise<void>) {
+    addEventListener(
+      type: string,
+      listener: (event?: unknown) => void | Promise<void>,
+    ) {
       const registered = listeners.get(type) ?? [];
       registered.push(listener);
       listeners.set(type, registered);
     },
-    async dispatch(type: string) {
+    async dispatch(type: string, event?: unknown) {
       for (const listener of listeners.get(type) ?? []) {
-        await listener();
+        await listener(event);
       }
     },
     async click() {
