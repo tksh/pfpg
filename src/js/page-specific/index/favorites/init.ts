@@ -3,6 +3,7 @@ import {
   syncFavoritesButtonState,
 } from "favorites/actions";
 import { initFavoritesGrid, renderFavoritesGrid } from "favorites/grid";
+import { initFavoritesShare } from "favorites/share-ui";
 import { type FavoritesStorage, openFavoritesStorage } from "favorites/storage";
 
 export { favoritesStorage, initFavorites };
@@ -22,6 +23,9 @@ async function initFavorites(): Promise<void> {
   storage = await openFavoritesStorage();
   initFavoritesGrid();
   initFavoritesActions(storage);
+  // The shared set is a second surface next to the reader's own list, so its
+  // decode does not hold up the grid.
+  void initFavoritesShare(storage);
   // Resolve the work on screen before the first draw: the grid opens on the
   // page that holds it, and its cell is marked from the start.
   await syncFavoritesButtonState();

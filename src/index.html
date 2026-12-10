@@ -28,7 +28,7 @@
     <!-- icon_names restricts the served subset, so every glyph used anywhere on
          the page must be listed here or it renders as its literal letters. -->
     <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&icon_names=chevron_left,chevron_right,close,download,info,language,restart_alt,swap_vert" />
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&icon_names=chevron_left,chevron_right,close,content_copy,download,info,language,restart_alt,share,swap_vert" />
 
     <!-- OGP -->
     <meta property="og:site_name" content="pfpg — Profile picture generator" />
@@ -964,6 +964,57 @@
             command="close" commandfor="reset-settings-modal"
             class="modal-close-icon"><span
             class="material-symbols-outlined">close</span></button>
+        </div>
+      </dialog>
+
+      <!-- The result and error notice for sharing. It is fixed so it stays
+           readable after the import dialog closes. -->
+      <div id="favorites-share-notice" role="status" hidden></div>
+
+      <!-- Import a shared favorites set. The dialog is only opened from a
+           valid #fav= fragment; nothing is saved until a button is pressed. -->
+      <dialog id="favorites-import-modal" class="modal" closedby="any">
+        <div class="modal-content favorites-share-modal">
+          <h2 class="text-align-center"
+            data-i18n="favorites.import.heading">Import shared favorites</h2>
+          <p id="favorites-import-summary"></p>
+          <p id="favorites-import-skipped" class="font-size-small" hidden></p>
+          <div id="favorites-import-preview"></div>
+          <div id="favorites-import-pagination">
+            <button type="button" id="favorites-import-prev"
+              data-i18n-aria="favorites.prevPage"><span
+                class="material-symbols-outlined">chevron_left</span></button>
+            <span id="favorites-import-page-indicator"></span>
+            <button type="button" id="favorites-import-next"
+              data-i18n-aria="favorites.nextPage"><span
+                class="material-symbols-outlined">chevron_right</span></button>
+          </div>
+          <div class="favorites-share-url-row">
+            <label for="favorites-import-url"
+              data-i18n="favorites.import.urlLabel">Received URL</label>
+            <input id="favorites-import-url" type="text" readonly dir="ltr">
+            <button type="button" id="favorites-import-copy"
+              data-i18n="favorites.import.copyUrl">Copy URL</button>
+          </div>
+          <p id="favorites-import-storage-note" class="font-size-small" hidden
+            data-i18n="favorites.import.storageUnavailable">This browser cannot save favorites. You can still view and copy the URL.</p>
+          <p id="favorites-import-irreversible" class="font-size-small" hidden
+            data-i18n="favorites.import.irreversible">Replacing the list cannot be undone.</p>
+          <p id="favorites-import-progress" hidden></p>
+          <div class="favorites-share-actions">
+            <button type="button" id="favorites-import-add"
+              data-i18n="favorites.import.add">Add all</button>
+            <button type="button" id="favorites-import-replace"
+              class="destructive"
+              data-i18n="favorites.import.replace">Replace with the shared set</button>
+            <button type="button" id="favorites-import-abort" hidden
+              data-i18n="favorites.import.abort">Cancel import</button>
+          </div>
+          <!-- The close control stays last so the tab order is unchanged. -->
+          <button id="favorites-import-close" type="button" command="close"
+            commandfor="favorites-import-modal" class="modal-close-icon"
+            data-i18n-aria="favorites.import.close"><span
+              class="material-symbols-outlined">close</span></button>
         </div>
       </dialog>
     </main>

@@ -110,6 +110,9 @@ function handleKeyPress(event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) {
     return;
   }
+  // A shortcut must not switch tabs or randomize behind an open dialog, and a
+  // key typed into a field is text, not a command.
+  if (hasOpenDialog() || isEditingField(event.target)) return;
 
   const key = event.key.toLowerCase();
   if (key === "r") {
@@ -155,4 +158,16 @@ function handleKeyPress(event: KeyboardEvent): void {
       openTab({ currentTarget: tab }, tabName);
     }
   }
+}
+
+/** Whether one of the page's dialogs is open. */
+function hasOpenDialog(): boolean {
+  return document.querySelector("dialog[open]") !== null;
+}
+
+/** Whether a key event is aimed at a field the reader is typing into. */
+function isEditingField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.closest("input, textarea, select, [contenteditable='true']") !==
+    null;
 }

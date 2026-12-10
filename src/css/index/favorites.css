@@ -127,3 +127,112 @@
     margin-block-end: 1rem;
   }
 }
+
+/* The share dialogs. The import dialog previews every shared work on pages
+   of nine, the same 3 × 3 shape as the favorites grid. The dialog is wider
+   than the other modals because it carries a URL field and a preview. */
+.favorites-share-modal {
+  inline-size: min(90vw, 42rem);
+  max-block-size: 90dvh;
+  overflow: auto;
+}
+
+#favorites-import-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  inline-size: min(100%, 18rem);
+  margin-block: 1rem;
+  margin-inline: auto;
+}
+
+.favorite-preview-cell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.favorite-preview-cell.is-unavailable {
+  color: var(--color-text);
+  opacity: 0.5;
+}
+
+#favorites-import-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+
+#favorites-import-pagination button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+
+#favorites-import-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+#favorites-import-page-indicator {
+  min-inline-size: 4rem;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.favorites-share-url-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.favorites-share-url-row input {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.favorites-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+.favorites-share-actions button {
+  padding: 0.5rem 1rem;
+}
+
+/* Replacing the list cannot be undone, so the button reads as the
+   destructive action rather than as another way to add. */
+button#favorites-import-replace {
+  color: #8b0000;
+}
+
+/* The fixed result notice. It is outside the dialog so the counts stay
+   readable after the dialog closes. */
+#favorites-share-notice {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline: 1rem;
+  z-index: 10;
+  max-inline-size: 32rem;
+  margin-inline: auto;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-button-border);
+}
+
+#favorites-share-notice[hidden] {
+  display: none;
+}

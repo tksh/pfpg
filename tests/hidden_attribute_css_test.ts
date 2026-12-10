@@ -17,6 +17,7 @@ const HIDDEN_ELEMENTS = [
   "favorites-grid",
   "favorites-pagination",
   "favorites-panel",
+  "favorites-share-notice",
   "reset-error",
   "svg-panel",
 ];
