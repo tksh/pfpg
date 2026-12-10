@@ -4,6 +4,7 @@ import { type FavoriteEntry } from "favorites/favorite-entry";
 import { encodeShareItems } from "favorites/share-url";
 import { initFavoritesShare } from "favorites/share-ui";
 import { type FavoritesStorage } from "favorites/storage";
+import { applySidePanel } from "tab-ui/side-panel";
 import {
   type FakeElement,
   installFakeDocument,
@@ -22,6 +23,9 @@ function fixtureParams(name: string): string {
 
 const PARAMS = fixtureParams("showcase-202401_001.search.txt");
 const OTHER_PARAMS = fixtureParams("showcase-202412_001.search.txt");
+
+const SVG_STRING =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"></svg>';
 
 function sharedItems(count: number): string[] {
   return Array.from(
@@ -131,6 +135,13 @@ function makeElements(): Map<string, FakeElement> {
     "favorites-import-irreversible",
     "favorites-import-progress",
     "favorites-share-notice",
+    "favorites-share-button",
+    "favorites-export-modal",
+    "favorites-export-status",
+    "favorites-export-count",
+    "favorites-export-url",
+    "favorites-export-copy",
+    "favorites-export-close",
     "favorites-grid",
     "favorites-empty",
     "panel-info",
@@ -161,6 +172,7 @@ async function withShareUi(
   run: (harness: Harness) => void | Promise<void>,
 ): Promise<void> {
   const elements = makeElements();
+  elements.get("svg-string")!.value = SVG_STRING;
   const search = setup.search ?? "";
   const hash = setup.hash ?? "";
   const location: FakeLocation = {
@@ -596,4 +608,245 @@ Deno.test("a failed write is reported and leaves the fragment", async () => {
       false,
     );
   });
+});
+
+Deno.test("the share button belongs to the favorites panel", async () => {
+  await withShareUi({
+    storage: new FakeStorage([]),
+  }, (harness) => {
+    const button = harness.elements.get("favorites-share-button")!;
+    assertEquals(button.hidden, false);
+
+    applySidePanel("svg");
+    assertEquals(button.hidden, true);
+
+    applySidePanel("favorites");
+    assertEquals(button.hidden, false);
+  });
+});
+
+Deno.test("the exported URL keeps the artwork query", async () => {
+  const storage = new FakeStorage([{
+    id: "id-a",
+    params: PARAMS,
+    ts: "2026-11-29T10:00:00.000Z",
+  }]);
+  await withShareUi({
+    search: "?bits=~7&title=~202401_001",
+    storage,
+  }, async (harness) => {
+    await harness.elements.get("favorites-share-button")!.click();
+
+    assertEquals(harness.elements.get("favorites-export-modal")!.open, true);
+    const url = harness.elements.get("favorites-export-url")!.value;
+    assert(url.startsWith("https://example.test/index.html?bits=~7"));
+    assert(url.includes("#fav="));
+    assertEquals(
+      harness.elements.get("favorites-export-copy")!.disabled,
+      false,
+    );
+    assertEquals(
+      harness.elements.get("favorites-export-count")!.textContent,
+      "This URL shows 1 works.",
+    );
+  });
+});
+
+Deno.test("an over-long artwork query is dropped from the export", async () => {
+  const storage = new FakeStorage([{
+    id: "id-a",
+    params: PARAMS,
+    ts: "2026-11-29T10:00:00.000Z",
+  }]);
+  await withShareUi({
+    search: `?bits=${"a".repeat(9_000)}`,
+    storage,
+  }, async (harness) => {
+    await harness.elements.get("favorites-share-button")!.click();
+
+    const url = harness.elements.get("favorites-export-url")!.value;
+    assert(url.startsWith("https://example.test/index.html#fav="));
+    assert(!url.includes("?bits="));
+  });
+});
+
+Deno.test("a trimmed export says how many works were included", async () => {
+  const alphabet =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const entries: FavoriteEntry[] = [];
+  for (let index = 0; index < 300; index++) {
+    const bytes = new Uint8Array(8_000);
+    crypto.getRandomValues(bytes);
+    let data = "";
+    for (const byte of bytes) data += alphabet[byte % alphabet.length];
+    entries.push({
+      id: `id-${index}`,
+      params: `i=${index}&d=${data}`,
+      ts: `2026-11-29T10:00:${String(index % 60).padStart(2, "0")}.000Z`,
+    });
+  }
+
+  await withShareUi({
+    storage: new FakeStorage(entries),
+  }, async (harness) => {
+    await harness.elements.get("favorites-share-button")!.click();
+
+    const count = harness.elements.get("favorites-export-count")!.textContent;
+    assert(/ of 300 works \(newest first\)\.$/.test(count), count);
+    assert(!count.startsWith("This URL shows 300 "));
+  });
+});
+
+Deno.test("copying the export URL reports success", async () => {
+  const storage = new FakeStorage([{
+    id: "id-a",
+    params: PARAMS,
+    ts: "2026-11-29T10:00:00.000Z",
+  }]);
+  await withShareUi({ storage }, async (harness) => {
+    await harness.elements.get("favorites-share-button")!.click();
+    await harness.elements.get("favorites-export-copy")!.click();
+
+    const url = harness.elements.get("favorites-export-url")!.value;
+    assertEquals(harness.writes, [url]);
+    assertEquals(
+      harness.elements.get("favorites-export-copy")!.textContent,
+      "✔️ Successfully copied!",
+    );
+  });
+});
+
+Deno.test("a failed copy leaves the field for manual copying", async () => {
+  const storage = new FakeStorage([{
+    id: "id-a",
+    params: PARAMS,
+    ts: "2026-11-29T10:00:00.000Z",
+  }]);
+  await withShareUi({
+    storage,
+    clipboardFails: true,
+    quiet: true,
+  }, async (harness) => {
+    await harness.elements.get("favorites-share-button")!.click();
+    await harness.elements.get("favorites-export-copy")!.click();
+
+    assert(harness.elements.get("favorites-export-url")!.value.length > 0);
+    assertEquals(harness.writes, []);
+    assertEquals(
+      harness.elements.get("favorites-export-copy")!.textContent,
+      "Copy URL",
+    );
+  });
+});
+
+Deno.test("an empty list cannot be shared", async () => {
+  await withShareUi({
+    storage: new FakeStorage([]),
+  }, async (harness) => {
+    await harness.elements.get("favorites-share-button")!.click();
+
+    assertEquals(
+      harness.elements.get("favorites-export-status")!.textContent,
+      "You have no favorites to share.",
+    );
+    assertEquals(
+      harness.elements.get("favorites-export-copy")!.disabled,
+      true,
+    );
+  });
+});
+
+Deno.test("without a database the share button is disabled", async () => {
+  await withShareUi({
+    storage: null,
+  }, async (harness) => {
+    assertEquals(
+      harness.elements.get("favorites-share-button")!.disabled,
+      true,
+    );
+
+    // The real browser does not click a disabled button; the dialog still
+    // explains why there is nothing to share if it is opened some other way.
+    await harness.elements.get("favorites-share-button")!.click();
+    assertEquals(
+      harness.elements.get("favorites-export-status")!.textContent,
+      "This browser cannot save favorites, so there is nothing to share.",
+    );
+  });
+});
+
+Deno.test("a browser without CompressionStream cannot share", async () => {
+  const original = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "CompressionStream",
+  );
+  Object.defineProperty(globalThis, "CompressionStream", {
+    configurable: true,
+    value: undefined,
+  });
+  try {
+    await withShareUi({
+      storage: new FakeStorage([{
+        id: "id-a",
+        params: PARAMS,
+        ts: "2026-11-29T10:00:00.000Z",
+      }]),
+    }, async (harness) => {
+      await harness.elements.get("favorites-share-button")!.click();
+
+      assertEquals(
+        harness.elements.get("favorites-export-status")!.textContent,
+        "This browser cannot create a share URL.",
+      );
+      assertEquals(
+        harness.elements.get("favorites-export-copy")!.disabled,
+        true,
+      );
+    });
+  } finally {
+    if (original === undefined) {
+      Reflect.deleteProperty(globalThis, "CompressionStream");
+    } else {
+      Object.defineProperty(globalThis, "CompressionStream", original);
+    }
+  }
+});
+
+Deno.test("reopening the export rebuilds the URL from the current list", async () => {
+  const storage = new FakeStorage([{
+    id: "id-a",
+    params: PARAMS,
+    ts: "2026-11-29T10:00:00.000Z",
+  }]);
+  await withShareUi({ storage }, async (harness) => {
+    await harness.elements.get("favorites-share-button")!.click();
+    const first = harness.elements.get("favorites-export-url")!.value;
+
+    await harness.elements.get("favorites-export-close")!.click();
+    assertEquals(harness.elements.get("favorites-export-url")!.value, "");
+
+    storage.entries.push({
+      id: "id-b",
+      params: OTHER_PARAMS,
+      ts: "2026-11-29T11:00:00.000Z",
+    });
+
+    await harness.elements.get("favorites-share-button")!.click();
+    const second = harness.elements.get("favorites-export-url")!.value;
+    assert(second !== first);
+    assertEquals(
+      harness.elements.get("favorites-export-count")!.textContent,
+      "This URL shows 2 works.",
+    );
+  });
+});
+
+Deno.test("the export URL field is marked left-to-right", async () => {
+  const html = await Deno.readTextFile(
+    new URL("../src/index.html", import.meta.url),
+  );
+  assert(
+    /id="favorites-export-url"[^>]*readonly[^>]*dir="ltr"/.test(html),
+    "the share URL must stay readable under RTL locales",
+  );
 });

@@ -1,13 +1,23 @@
-import { FAVORITES_PER_PAGE, renderFavoritesGrid } from "favorites/grid";
+import {
+  FAVORITES_PER_PAGE,
+  renderFavoritesGrid,
+  sortByNewestFirst,
+} from "favorites/grid";
 import { renderThumbnailUri } from "favorites/render-thumbnail";
 import {
   applyImport,
   type ImportCounts,
   prepareImport,
 } from "favorites/share-import";
-import { decodeSharePayload, SHARE_HASH_PREFIX } from "favorites/share-url";
+import {
+  buildShareUrl,
+  decodeSharePayload,
+  mainArtworkQuery,
+  SHARE_HASH_PREFIX,
+} from "favorites/share-url";
 import { type FavoritesStorage } from "favorites/storage";
 import { t } from "i18n/i18n";
+import { currentSidePanel, onSidePanelChange } from "tab-ui/side-panel";
 
 export { initFavoritesShare };
 
@@ -41,6 +51,10 @@ let abortController: AbortController | null = null;
 
 let noticeTimer: number | undefined;
 
+// The export dialog builds its URL when it opens. A generation number drops a
+// result that belongs to an earlier opening.
+let exportGeneration = 0;
+
 /**
  * Wire the share dialog and read the fragment the page was opened with.
  *
@@ -54,6 +68,7 @@ async function initFavoritesShare(
   storage = favoritesStorage;
 
   wireImportDialog();
+  wireExportDialog();
   globalThis.addEventListener("hashchange", handleHashChange);
 
   await loadSharedFragment(globalThis.location.hash);
@@ -250,6 +265,130 @@ async function copyReceivedUrl(): Promise<void> {
     // The field stays as the manual fallback.
     console.error("favorites: cannot copy the received URL", error);
   }
+}
+
+function wireExportDialog(): void {
+  getButton("favorites-share-button").addEventListener("click", async () => {
+    await openExportDialog();
+  });
+  getButton("favorites-export-copy").addEventListener("click", async () => {
+    await copyExportUrl();
+  });
+  getButton("favorites-export-close").addEventListener("click", () => {
+    closeExportDialog();
+  });
+
+  const dialog = getDialog("favorites-export-modal");
+  dialog.addEventListener("close", () => {
+    // The URL may be close to 1 MiB; it must not stay in the DOM after the
+    // dialog is gone.
+    exportGeneration++;
+    clearExportResult();
+  });
+
+  onSidePanelChange(() => updateShareButtonVisibility());
+  updateShareButtonVisibility();
+}
+
+function updateShareButtonVisibility(): void {
+  const button = getButton("favorites-share-button");
+  button.hidden = currentSidePanel() !== "favorites";
+  button.disabled = storage === null;
+}
+
+/**
+ * Build the share URL once, when the dialog opens.
+ *
+ * Nothing is cached: every opening reads the current list and the current
+ * artwork query, so a saved or removed work is always reflected.
+ */
+async function openExportDialog(): Promise<void> {
+  const dialog = getDialog("favorites-export-modal");
+  clearExportResult();
+  dialog.showModal();
+  const generation = ++exportGeneration;
+
+  if (storage === null) {
+    setExportStatus(t("favorites.export.storageUnavailable"));
+    return;
+  }
+  if (typeof CompressionStream === "undefined") {
+    setExportStatus(t("favorites.export.unsupported"));
+    return;
+  }
+
+  setExportStatus(t("favorites.export.generating"));
+  let entries;
+  try {
+    entries = sortByNewestFirst(await storage.list());
+  } catch (error) {
+    if (generation !== exportGeneration) return;
+    console.error("favorites: cannot read the list for sharing", error);
+    setExportStatus(t("favorites.export.failed"));
+    return;
+  }
+  if (generation !== exportGeneration) return;
+
+  if (entries.length === 0) {
+    setExportStatus(t("favorites.export.empty"));
+    return;
+  }
+
+  try {
+    const result = await buildShareUrl(
+      globalThis.location.origin + globalThis.location.pathname,
+      mainArtworkQuery(globalThis.location.search),
+      entries.map((entry) => entry.params),
+    );
+    if (generation !== exportGeneration) return;
+
+    setExportStatus("");
+    getInput("favorites-export-url").value = result.url;
+    getButton("favorites-export-copy").disabled = false;
+    getElement("favorites-export-count").textContent = result.included ===
+        result.total
+      ? t("favorites.export.count", { count: result.included })
+      : t("favorites.export.countTruncated", {
+        included: result.included,
+        total: result.total,
+      });
+  } catch (error) {
+    if (generation !== exportGeneration) return;
+    console.error("favorites: cannot build a share URL", error);
+    setExportStatus(t("favorites.export.failed"));
+  }
+}
+
+async function copyExportUrl(): Promise<void> {
+  const field = getInput("favorites-export-url");
+  const button = getButton("favorites-export-copy");
+  try {
+    await navigator.clipboard.writeText(field.value);
+    button.textContent = t("msg.copied");
+    globalThis.setTimeout(() => {
+      button.textContent = t("favorites.export.copy");
+    }, 1_500);
+  } catch (error) {
+    // The field stays as the manual fallback.
+    console.error("favorites: cannot copy the share URL", error);
+  }
+}
+
+function setExportStatus(message: string): void {
+  getElement("favorites-export-status").textContent = message;
+}
+
+function clearExportResult(): void {
+  getInput("favorites-export-url").value = "";
+  getButton("favorites-export-copy").disabled = true;
+  getButton("favorites-export-copy").textContent = t("favorites.export.copy");
+  getElement("favorites-export-count").textContent = "";
+  setExportStatus("");
+}
+
+function closeExportDialog(): void {
+  const dialog = getDialog("favorites-export-modal");
+  if (dialog.open) dialog.close();
 }
 
 function updateStorageAvailability(): void {

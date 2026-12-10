@@ -729,6 +729,14 @@
           <div class="download-button">
             <button id="svg-action-button"
               data-i18n="output.downloadSvg">Download as SVG</button>
+            <!-- Shown only while the favorites panel is open. It opens the
+                 export dialog; the URL is built when the dialog opens. -->
+            <button id="favorites-share-button" type="button" hidden
+              data-i18n-aria="favorites.export.share"
+              data-i18n-title="favorites.export.share"
+              aria-label="Share favorites" title="Share favorites">
+              <span class="material-symbols-outlined">share</span>
+            </button>
           </div>
         </div>
         <!-- End of Input SVG cell -->
@@ -1014,6 +1022,30 @@
           <button id="favorites-import-close" type="button" command="close"
             commandfor="favorites-import-modal" class="modal-close-icon"
             data-i18n-aria="favorites.import.close"><span
+              class="material-symbols-outlined">close</span></button>
+        </div>
+      </dialog>
+
+      <!-- Export the favorites as a share URL. The URL is built once, when
+           the dialog opens, and dropped when the dialog closes. -->
+      <dialog id="favorites-export-modal" class="modal" closedby="any">
+        <div class="modal-content favorites-share-modal">
+          <h2 class="text-align-center"
+            data-i18n="favorites.export.heading">Share favorites</h2>
+          <p id="favorites-export-status"></p>
+          <p id="favorites-export-count"></p>
+          <p class="font-size-small"
+            data-i18n="favorites.export.longUrl">Some apps cut long URLs (for example, chats with a 2,000-character limit).</p>
+          <div class="favorites-share-url-row">
+            <label for="favorites-export-url"
+              data-i18n="favorites.export.urlLabel">Share URL</label>
+            <input id="favorites-export-url" type="text" readonly dir="ltr">
+            <button type="button" id="favorites-export-copy" disabled
+              data-i18n="favorites.export.copy">Copy URL</button>
+          </div>
+          <button id="favorites-export-close" type="button" command="close"
+            commandfor="favorites-export-modal" class="modal-close-icon"
+            data-i18n-aria="favorites.export.close"><span
               class="material-symbols-outlined">close</span></button>
         </div>
       </dialog>

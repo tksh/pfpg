@@ -236,3 +236,28 @@ button#favorites-import-replace {
 #favorites-share-notice[hidden] {
   display: none;
 }
+
+/* The share control beside the SVG action button. It is an icon-only button,
+   so it takes the bare look of the modal close control rather than the boxed
+   look `main button` gives. It is shown only while the favorites panel is on
+   screen. */
+button#favorites-share-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 0.5rem;
+  margin-inline-start: 0.5rem;
+}
+
+button#favorites-share-button[hidden] {
+  display: none;
+}
+
+button#favorites-share-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

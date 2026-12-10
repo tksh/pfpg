@@ -16,6 +16,7 @@ export {
   initFavoritesGrid,
   renderFavoritesGrid,
   setActiveFavoriteId,
+  sortByNewestFirst,
 };
 
 /**
