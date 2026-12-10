@@ -512,6 +512,9 @@ Deno.test("adding a set writes once, clears the fragment and redraws", async () 
       harness.elements.get("favorites-grid")!.children.length,
       2,
     );
+    const kept = storage.entries.find((entry) => entry.id === existingId);
+    assertEquals(kept?.ts, "2000-01-01T00:00:00.000Z");
+    assertEquals(kept?.params, PARAMS);
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
       "Added: 1 new / 1 already saved / 0 unreadable / 0 duplicate",

@@ -99,8 +99,15 @@ function wireImportDialog(): void {
 
   const dialog = getDialog("favorites-import-modal");
   dialog.addEventListener("close", () => {
-    // A draw that is still running must not land in a closed dialog.
+    // A draw that is still running must not land in a closed dialog, and the
+    // received URL (which may be close to 1 MiB) must not stay in the DOM.
     previewGeneration++;
+    sharedItems = [];
+    skippedItems = 0;
+    importPage = 1;
+    receivedUrl = "";
+    getInput("favorites-import-url").value = "";
+    getElement("favorites-import-preview").innerHTML = "";
   });
   dialog.addEventListener("cancel", (event) => {
     // Escape must not close the dialog while the write is being prepared.
