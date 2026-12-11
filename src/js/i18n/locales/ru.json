@@ -93,6 +93,7 @@
   "favorites.import.urlLabel": "Полученный URL",
   "favorites.import.copyUrl": "Копировать URL",
   "favorites.import.abort": "Остановить",
+  "favorites.import.aborted": "Импорт остановлен. Ваши избранные не изменены.",
   "favorites.import.progress": "Сохранение {done} / {total}…",
   "favorites.import.storageUnavailable": "Этот браузер не может сохранять избранное. Вы всё ещё можете просмотреть и скопировать URL.",
   "favorites.import.loadFailed": "Не удалось загрузить общий набор.",

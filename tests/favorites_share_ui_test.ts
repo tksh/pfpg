@@ -48,6 +48,7 @@ class FakeStorage implements FavoritesStorage {
   addManyCalls = 0;
   replaceAllCalls = 0;
   failWrites = false;
+  listDelayMs = 0;
 
   constructor(entries: FavoriteEntry[]) {
     this.entries = entries;
@@ -80,6 +81,11 @@ class FakeStorage implements FavoritesStorage {
 
   list(): Promise<FavoriteEntry[]> {
     this.listCalls++;
+    if (this.listDelayMs > 0) {
+      return new Promise((resolve) => {
+        setTimeout(() => resolve([...this.entries]), this.listDelayMs);
+      });
+    }
     return Promise.resolve([...this.entries]);
   }
 
@@ -114,6 +120,7 @@ interface Setup {
   storage: FavoritesStorage | null;
   clipboardFails?: boolean;
   quiet?: boolean;
+  abortRevealMs?: number;
 }
 
 function makeElements(): Map<string, FakeElement> {
@@ -261,7 +268,9 @@ async function withShareUi(
   }
 
   try {
-    await initFavoritesShare(setup.storage);
+    await initFavoritesShare(setup.storage, {
+      abortRevealMs: setup.abortRevealMs ?? 300,
+    });
     await run({
       elements,
       location,
@@ -603,17 +612,22 @@ Deno.test("replacing a set writes once and reports the removed works", async () 
   });
 });
 
-Deno.test("cancelling writes nothing and keeps the dialog and the URL", async () => {
+Deno.test("stopping an import writes nothing and keeps the dialog and the URL", async () => {
   const storage = new FakeStorage([]);
+  // Keep the id resolution pending long enough for the stop control to be
+  // revealed; the abort then returns before the first item is resolved.
+  storage.listDelayMs = 50;
   const payload = await encodeShareItems(distinctItems());
   let prevented = false;
 
   await withShareUi({
     hash: `#fav=${payload}`,
     storage,
+    abortRevealMs: 0,
   }, async (harness) => {
     const apply = harness.elements.get("favorites-import-apply")!;
     const merge = harness.elements.get("favorites-import-merge")!;
+    const running = harness.elements.get("favorites-import-running")!;
     const modal = harness.elements.get("favorites-import-modal")!;
     const saving = apply.click();
 
@@ -621,12 +635,17 @@ Deno.test("cancelling writes nothing and keeps the dialog and the URL", async ()
     // held back while it runs.
     assertEquals(apply.disabled, true);
     assertEquals(merge.disabled, true);
+    assertEquals(running.hidden, true);
     await modal.dispatch("cancel", {
       preventDefault() {
         prevented = true;
       },
     });
     assertEquals(prevented, true);
+
+    // The stop control is revealed after the configured delay.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assertEquals(running.hidden, false);
 
     await harness.elements.get("favorites-import-abort")!.click();
     await saving;
@@ -636,6 +655,32 @@ Deno.test("cancelling writes nothing and keeps the dialog and the URL", async ()
     assertEquals(modal.open, true);
     assertEquals(harness.location.hash, `#fav=${payload}`);
     assertEquals(apply.disabled, false);
+    assertEquals(running.hidden, true);
+    assertEquals(
+      harness.elements.get("favorites-share-notice")!.textContent,
+      "Import stopped. Your favorites were not changed.",
+    );
+  });
+});
+
+Deno.test("a fast import closes without revealing the stop control", async () => {
+  const storage = new FakeStorage([]);
+  const payload = await encodeShareItems(distinctItems());
+
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage,
+  }, async (harness) => {
+    const apply = harness.elements.get("favorites-import-apply")!;
+    const running = harness.elements.get("favorites-import-running")!;
+    const saving = apply.click();
+
+    // The default delay is 300 ms, and the import has not finished yet.
+    assertEquals(running.hidden, true);
+    await saving;
+
+    assertEquals(running.hidden, true);
+    assertEquals(harness.elements.get("favorites-import-modal")!.open, false);
   });
 });
 

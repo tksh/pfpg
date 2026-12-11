@@ -93,6 +93,7 @@
   "favorites.import.urlLabel": "عنوان URL المستلم",
   "favorites.import.copyUrl": "نسخ عنوان URL",
   "favorites.import.abort": "إيقاف",
+  "favorites.import.aborted": "تم إيقاف الاستيراد. لم يتم تغيير مفضلتك.",
   "favorites.import.progress": "جارٍ الحفظ {done} / {total}…",
   "favorites.import.storageUnavailable": "لا يستطيع هذا المتصفح حفظ المفضلة. لا يزال بإمكانك عرض عنوان URL ونسخه.",
   "favorites.import.loadFailed": "تعذر تحميل المجموعة المشتركة.",

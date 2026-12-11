@@ -93,6 +93,7 @@
   "favorites.import.urlLabel": "收到的 URL",
   "favorites.import.copyUrl": "复制 URL",
   "favorites.import.abort": "停止",
+  "favorites.import.aborted": "导入已停止。您的收藏没有改变。",
   "favorites.import.progress": "正在保存 {done} / {total}…",
   "favorites.import.storageUnavailable": "此浏览器无法保存收藏。您仍然可以查看和复制 URL。",
   "favorites.import.loadFailed": "无法加载分享集。",

@@ -51,6 +51,13 @@ let abortController: AbortController | null = null;
 
 let noticeTimer: number | undefined;
 
+// How long an import may run before the progress line and the stop control
+// appear. A small set closes before this, so its controls never flash.
+let abortRevealMs = 300;
+
+// The pending reveal, if an import is running.
+let runningRevealTimer: number | undefined;
+
 // The export dialog builds its URL when it opens. A generation number drops a
 // result that belongs to an earlier opening.
 let exportGeneration = 0;
@@ -64,8 +71,10 @@ let exportGeneration = 0;
  */
 async function initFavoritesShare(
   favoritesStorage: FavoritesStorage | null,
+  options: { abortRevealMs?: number } = {},
 ): Promise<void> {
   storage = favoritesStorage;
+  abortRevealMs = options.abortRevealMs ?? 300;
 
   wireImportDialog();
   wireExportDialog();
@@ -471,6 +480,7 @@ async function saveSharedSet(mode: "merge" | "replace"): Promise<void> {
     if (prepared === null) {
       // The reader cancelled: the database was never touched.
       setRunning(false);
+      showNotice(t("favorites.import.aborted"));
       return;
     }
 
@@ -522,7 +532,19 @@ async function finishImport(
 
 function setRunning(running: boolean): void {
   modalIsRunning = running;
-  getElement("favorites-import-running").hidden = !running;
+  if (runningRevealTimer !== undefined) {
+    globalThis.clearTimeout(runningRevealTimer);
+    runningRevealTimer = undefined;
+  }
+
+  const runningRow = getElement("favorites-import-running");
+  runningRow.hidden = true;
+  if (running) {
+    runningRevealTimer = globalThis.setTimeout(() => {
+      runningRevealTimer = undefined;
+      if (modalIsRunning) runningRow.hidden = false;
+    }, abortRevealMs);
+  }
   updateStorageAvailability();
 }
 

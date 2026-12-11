@@ -93,6 +93,7 @@
   "favorites.import.urlLabel": "Received URL",
   "favorites.import.copyUrl": "Copy URL",
   "favorites.import.abort": "Stop",
+  "favorites.import.aborted": "Import stopped. Your favorites were not changed.",
   "favorites.import.progress": "Saving {done} / {total}…",
   "favorites.import.storageUnavailable": "This browser cannot save favorites. You can still view and copy the URL.",
   "favorites.import.loadFailed": "Could not load the shared set.",
