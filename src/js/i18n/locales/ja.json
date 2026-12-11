@@ -110,6 +110,7 @@
   "favorites.export.longUrl": "長い URL は貼り付け先で切られることがあります（例: 2,000 文字制限のチャット）。",
   "favorites.export.urlLabel": "共有 URL",
   "favorites.export.copy": "URL をコピー",
+  "favorites.export.copied": "コピーしました",
   "favorites.export.empty": "共有できるお気に入りがありません。",
   "favorites.export.storageUnavailable": "このブラウザはお気に入りを保存できないため、共有できるものがありません。",
   "favorites.export.unsupported": "このブラウザでは共有 URL を作れません。",

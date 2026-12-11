@@ -110,6 +110,7 @@
   "favorites.export.longUrl": "بعض التطبيقات تقطع عناوين URL الطويلة (مثل الدردشات المحدودة بـ 2,000 حرف).",
   "favorites.export.urlLabel": "عنوان URL للمشاركة",
   "favorites.export.copy": "نسخ عنوان URL",
+  "favorites.export.copied": "تم النسخ",
   "favorites.export.empty": "لا توجد مفضلة لمشاركتها.",
   "favorites.export.storageUnavailable": "لا يستطيع هذا المتصفح حفظ المفضلة، لذا لا يوجد ما يمكن مشاركته.",
   "favorites.export.unsupported": "لا يستطيع هذا المتصفح إنشاء عنوان URL للمشاركة.",

@@ -398,7 +398,7 @@ async function copyExportUrl(): Promise<void> {
   const button = getButton("favorites-export-copy");
   try {
     await navigator.clipboard.writeText(field.value);
-    button.textContent = t("msg.copied");
+    button.textContent = t("favorites.export.copied");
     globalThis.setTimeout(() => {
       button.textContent = t("favorites.export.copy");
     }, 1_500);
@@ -599,8 +599,10 @@ function closeImportModal(): void {
 
 function showNotice(message: string): void {
   const notice = getElement("favorites-share-notice");
-  notice.textContent = message;
+  // Unhide before writing so a live region that ignores hidden changes does
+  // not miss the new text.
   notice.hidden = false;
+  notice.textContent = message;
   if (noticeTimer !== undefined) globalThis.clearTimeout(noticeTimer);
   noticeTimer = globalThis.setTimeout(() => {
     notice.hidden = true;

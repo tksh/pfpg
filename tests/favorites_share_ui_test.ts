@@ -933,7 +933,7 @@ Deno.test("copying the export URL reports success", async () => {
     assertEquals(harness.writes, [url]);
     assertEquals(
       harness.elements.get("favorites-export-copy")!.textContent,
-      "✔️ Successfully copied!",
+      "Copied",
     );
   });
 });
@@ -1061,6 +1061,23 @@ Deno.test("reopening the export rebuilds the URL from the current list", async (
       "This URL shows 2 works.",
     );
   });
+});
+
+Deno.test("the share dialogs are labelled and announce their status", async () => {
+  const html = await Deno.readTextFile(
+    new URL("../src/index.html", import.meta.url),
+  );
+  assert(
+    /id="favorites-import-modal"[^>]*aria-labelledby="favorites-import-heading"/
+      .test(html),
+  );
+  assert(
+    /id="favorites-export-modal"[^>]*aria-labelledby="favorites-export-heading"/
+      .test(html),
+  );
+  assert(/id="favorites-import-progress" role="status"/.test(html));
+  assert(/id="favorites-export-status" role="status"/.test(html));
+  assert(/aria-hidden="true">share</.test(html));
 });
 
 Deno.test("the export URL field is marked left-to-right", async () => {

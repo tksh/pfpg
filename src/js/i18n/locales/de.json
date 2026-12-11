@@ -110,6 +110,7 @@
   "favorites.export.longUrl": "Manche Apps schneiden lange URLs ab (zum Beispiel Chats mit einem Limit von 2.000 Zeichen).",
   "favorites.export.urlLabel": "Freigabe-URL",
   "favorites.export.copy": "URL kopieren",
+  "favorites.export.copied": "Kopiert",
   "favorites.export.empty": "Sie haben keine Favoriten zum Teilen.",
   "favorites.export.storageUnavailable": "Dieser Browser kann keine Favoriten speichern, daher gibt es nichts zu teilen.",
   "favorites.export.unsupported": "Dieser Browser kann keine Freigabe-URL erstellen.",

@@ -110,6 +110,7 @@
   "favorites.export.longUrl": "Некоторые приложения обрезают длинные URL (например, чаты с ограничением в 2 000 символов).",
   "favorites.export.urlLabel": "URL для общего доступа",
   "favorites.export.copy": "Копировать URL",
+  "favorites.export.copied": "Скопировано",
   "favorites.export.empty": "Нет избранных, которыми можно поделиться.",
   "favorites.export.storageUnavailable": "Этот браузер не может сохранять избранное, поэтому делиться нечем.",
   "favorites.export.unsupported": "Этот браузер не может создать URL для общего доступа.",

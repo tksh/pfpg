@@ -110,6 +110,7 @@
   "favorites.export.longUrl": "Alguns aplicativos cortam URLs longas (por exemplo, chats com limite de 2.000 caracteres).",
   "favorites.export.urlLabel": "URL de compartilhamento",
   "favorites.export.copy": "Copiar URL",
+  "favorites.export.copied": "Copiado",
   "favorites.export.empty": "Você não tem favoritos para compartilhar.",
   "favorites.export.storageUnavailable": "Este navegador não pode salvar favoritos, então não há nada para compartilhar.",
   "favorites.export.unsupported": "Este navegador não pode criar uma URL de compartilhamento.",

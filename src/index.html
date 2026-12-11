@@ -739,7 +739,8 @@
                 data-i18n-aria="favorites.export.share"
                 data-i18n-title="favorites.export.share"
                 aria-label="Share favorites" title="Share favorites">
-                <span class="material-symbols-outlined">share</span>
+                <span class="material-symbols-outlined"
+                  aria-hidden="true">share</span>
               </button>
             </div>
           </div>
@@ -982,14 +983,15 @@
 
       <!-- The result and error notice for sharing. It is fixed so it stays
            readable after the import dialog closes. -->
-      <div id="favorites-share-notice" role="status" hidden></div>
+      <div id="favorites-share-notice" role="status" aria-live="polite"
+        aria-atomic="true" hidden></div>
 
       <!-- Import a shared favorites set. The dialog is only opened from a
            valid #fav= fragment; nothing is saved until a button is pressed. -->
       <dialog id="favorites-import-modal" class="modal"
-        closedby="closerequest">
+        closedby="closerequest" aria-labelledby="favorites-import-heading">
         <div class="modal-content favorites-share-modal">
-          <h2 class="text-align-center"
+          <h2 id="favorites-import-heading" class="text-align-center"
             data-i18n="favorites.import.heading">Shared favorites</h2>
           <div class="favorites-share-body">
             <p id="favorites-import-summary"></p>
@@ -1058,7 +1060,7 @@
             </div>
             <div id="favorites-import-running"
               class="favorites-share-progress" hidden>
-              <p id="favorites-import-progress"></p>
+              <p id="favorites-import-progress" role="status"></p>
               <button type="button" id="favorites-import-abort"
                 data-i18n="favorites.import.abort">Stop</button>
             </div>
@@ -1074,12 +1076,13 @@
 
       <!-- Export the favorites as a share URL. The URL is built once, when
            the dialog opens, and dropped when the dialog closes. -->
-      <dialog id="favorites-export-modal" class="modal" closedby="any">
+      <dialog id="favorites-export-modal" class="modal" closedby="any"
+        aria-labelledby="favorites-export-heading">
         <div class="modal-content favorites-share-modal">
-          <h2 class="text-align-center"
+          <h2 id="favorites-export-heading" class="text-align-center"
             data-i18n="favorites.export.heading">Share favorites</h2>
           <div class="favorites-share-body">
-            <p id="favorites-export-status"></p>
+            <p id="favorites-export-status" role="status"></p>
             <p id="favorites-export-count"></p>
             <div class="input-group favorites-share-url-group">
               <label for="favorites-export-url"

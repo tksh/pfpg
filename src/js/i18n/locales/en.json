@@ -110,6 +110,7 @@
   "favorites.export.longUrl": "Some apps cut long URLs (for example, chats with a 2,000-character limit).",
   "favorites.export.urlLabel": "Share URL",
   "favorites.export.copy": "Copy URL",
+  "favorites.export.copied": "Copied",
   "favorites.export.empty": "You have no favorites to share.",
   "favorites.export.storageUnavailable": "This browser cannot save favorites, so there is nothing to share.",
   "favorites.export.unsupported": "This browser cannot create a share URL.",

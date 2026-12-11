@@ -110,6 +110,7 @@
   "favorites.export.longUrl": "Beberapa aplikasi memotong URL panjang (misalnya, chat dengan batas 2.000 karakter).",
   "favorites.export.urlLabel": "URL berbagi",
   "favorites.export.copy": "Salin URL",
+  "favorites.export.copied": "Disalin",
   "favorites.export.empty": "Tidak ada favorit untuk dibagikan.",
   "favorites.export.storageUnavailable": "Browser ini tidak dapat menyimpan favorit, jadi tidak ada yang bisa dibagikan.",
   "favorites.export.unsupported": "Browser ini tidak dapat membuat URL berbagi.",
