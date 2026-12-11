@@ -727,16 +727,21 @@
           </div>
 
           <div class="download-button">
-            <button id="svg-action-button"
-              data-i18n="output.downloadSvg">Download as SVG</button>
-            <!-- Shown only while the favorites panel is open. It opens the
-                 export dialog; the URL is built when the dialog opens. -->
-            <button id="favorites-share-button" type="button" hidden
-              data-i18n-aria="favorites.export.share"
-              data-i18n-title="favorites.export.share"
-              aria-label="Share favorites" title="Share favorites">
-              <span class="material-symbols-outlined">share</span>
-            </button>
+            <!-- The action button is centred on its own; the share icon sits
+                 just outside its inline end so it adds no width to the
+                 centred group. -->
+            <div class="action-with-share">
+              <button id="svg-action-button"
+                data-i18n="output.downloadSvg">Download as SVG</button>
+              <!-- Shown only while the favorites panel is open. It opens the
+                   export dialog; the URL is built when the dialog opens. -->
+              <button id="favorites-share-button" type="button" hidden
+                data-i18n-aria="favorites.export.share"
+                data-i18n-title="favorites.export.share"
+                aria-label="Share favorites" title="Share favorites">
+                <span class="material-symbols-outlined">share</span>
+              </button>
+            </div>
           </div>
         </div>
         <!-- End of Input SVG cell -->
@@ -986,72 +991,77 @@
         <div class="modal-content favorites-share-modal">
           <h2 class="text-align-center"
             data-i18n="favorites.import.heading">Shared favorites</h2>
-          <p id="favorites-import-summary"></p>
-          <p id="favorites-import-skipped" class="font-size-small" hidden></p>
-          <div id="favorites-import-preview"></div>
-          <div id="favorites-import-pagination">
-            <button type="button" id="favorites-import-prev"
-              data-i18n-aria="favorites.prevPage"><span
-                class="material-symbols-outlined">chevron_left</span></button>
-            <span id="favorites-import-page-indicator"></span>
-            <button type="button" id="favorites-import-next"
-              data-i18n-aria="favorites.nextPage"><span
-                class="material-symbols-outlined">chevron_right</span></button>
-          </div>
-          <div class="favorites-share-url-row">
-            <label for="favorites-import-url"
-              data-i18n="favorites.import.urlLabel">Received URL</label>
-            <input id="favorites-import-url" type="text" readonly dir="ltr">
-            <button type="button" id="favorites-import-copy"
-              data-i18n="favorites.import.copyUrl">Copy URL</button>
-          </div>
-          <p id="favorites-import-storage-note" class="font-size-small" hidden
-            data-i18n="favorites.import.storageUnavailable">This browser cannot save favorites. You can still view and copy the URL.</p>
-          <!-- One choice per action, with a full sentence under each. The
-               radio group keeps the three meanings readable at any width. -->
-          <fieldset class="favorites-share-choices">
-            <legend class="display-none"
-              data-i18n="favorites.import.choicesLegend">Import choice</legend>
-            <div class="input-group favorites-share-choice">
-              <input type="radio" id="favorites-import-merge"
-                name="favorites-import-choice" value="merge" checked>
-              <label for="favorites-import-merge"
-                data-i18n="favorites.import.choice.merge">Merge</label>
-              <div class="example padding-inline-start-1">
-                <p class="font-size-small"
-                  data-i18n="favorites.import.choice.merge.description">Keep your current favorites and add the shared works. Works already saved are skipped.</p>
+          <div class="favorites-share-body">
+            <p id="favorites-import-summary"></p>
+            <p id="favorites-import-skipped" class="font-size-small" hidden></p>
+            <div id="favorites-import-preview"></div>
+            <div id="favorites-import-pagination">
+              <button type="button" id="favorites-import-prev"
+                data-i18n-aria="favorites.prevPage"><span
+                  class="material-symbols-outlined">chevron_left</span></button>
+              <span id="favorites-import-page-indicator"></span>
+              <button type="button" id="favorites-import-next"
+                data-i18n-aria="favorites.nextPage"><span
+                  class="material-symbols-outlined">chevron_right</span></button>
+            </div>
+            <div class="input-group favorites-share-url-group">
+              <label for="favorites-import-url"
+                data-i18n="favorites.import.urlLabel">Received URL</label>
+              <input id="favorites-import-url" type="text" readonly dir="ltr"
+                autocomplete="off" spellcheck="false">
+              <div class="favorites-share-url-actions">
+                <button type="button" id="favorites-import-copy"
+                  data-i18n="favorites.import.copyUrl">Copy URL</button>
               </div>
             </div>
-            <div class="input-group favorites-share-choice">
-              <input type="radio" id="favorites-import-replace"
-                name="favorites-import-choice" value="replace">
-              <label for="favorites-import-replace"
-                data-i18n="favorites.import.choice.replace">Replace</label>
-              <div class="example padding-inline-start-1">
-                <p class="font-size-small"
-                  data-i18n="favorites.import.choice.replace.description">Delete your current favorites and keep only the shared works. This cannot be undone.</p>
+            <p id="favorites-import-storage-note" class="font-size-small" hidden
+              data-i18n="favorites.import.storageUnavailable">This browser cannot save favorites. You can still view and copy the URL.</p>
+            <!-- One choice per action, with a full sentence under each. The
+                 radio group keeps the three meanings readable at any width. -->
+            <fieldset class="favorites-share-choices">
+              <legend class="display-none"
+                data-i18n="favorites.import.choicesLegend">Import choice</legend>
+              <div class="input-group favorites-share-choice">
+                <input type="radio" id="favorites-import-merge"
+                  name="favorites-import-choice" value="merge" checked>
+                <label for="favorites-import-merge"
+                  data-i18n="favorites.import.choice.merge">Merge</label>
+                <div class="example padding-inline-start-1">
+                  <p
+                    data-i18n="favorites.import.choice.merge.description">Keep your current favorites and add the shared works. Works already saved are skipped.</p>
+                </div>
               </div>
-            </div>
-            <div class="input-group favorites-share-choice">
-              <input type="radio" id="favorites-import-discard"
-                name="favorites-import-choice" value="discard">
-              <label for="favorites-import-discard"
-                data-i18n="favorites.import.choice.discard">Discard</label>
-              <div class="example padding-inline-start-1">
-                <p class="font-size-small"
-                  data-i18n="favorites.import.choice.discard.description">Import nothing. Remove the shared part from the URL and close this dialog. Closing with × or Escape keeps the URL.</p>
+              <div class="input-group favorites-share-choice">
+                <input type="radio" id="favorites-import-replace"
+                  name="favorites-import-choice" value="replace">
+                <label for="favorites-import-replace"
+                  data-i18n="favorites.import.choice.replace">Replace</label>
+                <div class="example padding-inline-start-1">
+                  <p
+                    data-i18n="favorites.import.choice.replace.description">Delete your current favorites and keep only the shared works. This cannot be undone.</p>
+                </div>
               </div>
+              <div class="input-group favorites-share-choice">
+                <input type="radio" id="favorites-import-discard"
+                  name="favorites-import-choice" value="discard">
+                <label for="favorites-import-discard"
+                  data-i18n="favorites.import.choice.discard">Discard</label>
+                <div class="example padding-inline-start-1">
+                  <p
+                    data-i18n="favorites.import.choice.discard.description">Import nothing. Remove the shared part from the URL and close this dialog. Closing with × or Escape keeps the URL.</p>
+                </div>
+              </div>
+            </fieldset>
+            <div id="favorites-import-button-box">
+              <button type="button" id="favorites-import-apply"
+                data-i18n="favorites.import.apply">Apply</button>
             </div>
-          </fieldset>
-          <div class="favorites-share-actions">
-            <button type="button" id="favorites-import-apply"
-              data-i18n="favorites.import.apply">Apply</button>
-          </div>
-          <div id="favorites-import-running"
-            class="favorites-share-progress" hidden>
-            <p id="favorites-import-progress"></p>
-            <button type="button" id="favorites-import-abort"
-              data-i18n="favorites.import.abort">Stop</button>
+            <div id="favorites-import-running"
+              class="favorites-share-progress" hidden>
+              <p id="favorites-import-progress"></p>
+              <button type="button" id="favorites-import-abort"
+                data-i18n="favorites.import.abort">Stop</button>
+            </div>
           </div>
           <!-- The close control stays last so the tab order is unchanged. -->
           <button id="favorites-import-close" type="button" command="close"
@@ -1068,16 +1078,21 @@
         <div class="modal-content favorites-share-modal">
           <h2 class="text-align-center"
             data-i18n="favorites.export.heading">Share favorites</h2>
-          <p id="favorites-export-status"></p>
-          <p id="favorites-export-count"></p>
-          <p class="font-size-small"
-            data-i18n="favorites.export.longUrl">Some apps cut long URLs (for example, chats with a 2,000-character limit).</p>
-          <div class="favorites-share-url-row">
-            <label for="favorites-export-url"
-              data-i18n="favorites.export.urlLabel">Share URL</label>
-            <input id="favorites-export-url" type="text" readonly dir="ltr">
-            <button type="button" id="favorites-export-copy" disabled
-              data-i18n="favorites.export.copy">Copy URL</button>
+          <div class="favorites-share-body">
+            <p id="favorites-export-status"></p>
+            <p id="favorites-export-count"></p>
+            <div class="input-group favorites-share-url-group">
+              <label for="favorites-export-url"
+                data-i18n="favorites.export.urlLabel">Share URL</label>
+              <input id="favorites-export-url" type="text" readonly dir="ltr"
+                autocomplete="off" spellcheck="false">
+            </div>
+            <p class="font-size-small font-color-lighter"
+              data-i18n="favorites.export.longUrl">Some apps cut long URLs (for example, chats with a 2,000-character limit).</p>
+            <div id="favorites-export-button-box">
+              <button type="button" id="favorites-export-copy" disabled
+                data-i18n="favorites.export.copy">Copy URL</button>
+            </div>
           </div>
           <button id="favorites-export-close" type="button" command="close"
             commandfor="favorites-export-modal" class="modal-close-icon"

@@ -130,10 +130,22 @@
 
 /* The share dialogs. The import dialog previews every shared work on pages
    of nine, the same 3 × 3 shape as the favorites grid. The dialog is wider
-   than the other modals because it carries a URL field and a preview. */
+   than the other modals because it carries a URL field and a preview; 42rem
+   keeps both readable without stretching short content.
+   The heading and the close control stay put while the body scrolls, so the
+   close control does not slide away on a long preview. */
 .favorites-share-modal {
   inline-size: min(90vw, 42rem);
+  max-inline-size: 42rem;
   max-block-size: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.favorites-share-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
   overflow: auto;
 }
 
@@ -186,35 +198,46 @@
   color: var(--color-text);
 }
 
-.favorites-share-url-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block: 1rem;
-}
-
-.favorites-share-url-row input {
-  flex: 1 1 12rem;
+/* A URL field is a labelled row like the other modal inputs. The import copy
+   control stays beside its field; the export copy control is the dialog's
+   main action and sits in the centred button box below. */
+.favorites-share-url-group input {
+  inline-size: 100%;
   min-inline-size: 0;
 }
 
-.favorites-share-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-block-start: 1rem;
+.favorites-share-url-actions {
+  margin-block-start: 0.5rem;
+  text-align: end;
 }
 
-.favorites-share-actions button {
+.favorites-share-url-actions button {
+  padding: 0.25rem 0.5rem;
+}
+
+/* The primary action of a share dialog is centred, like the reset modal's
+   clear button. */
+#favorites-import-button-box,
+#favorites-export-button-box {
+  text-align: center;
+  margin-block-start: 1.5rem;
+}
+
+#favorites-import-button-box button,
+#favorites-export-button-box button {
   padding: 0.5rem 1rem;
 }
 
-/* Replacing the list cannot be undone, so the button reads as the
-   destructive action rather than as another way to add. */
-button#favorites-import-replace {
-  color: #8b0000;
+/* The export status and count keep their line whether they are empty or not,
+   so the dialog does not jump when the URL is built. */
+#favorites-export-status,
+#favorites-export-count {
+  margin-block: 0.5rem;
+  min-block-size: 1.25em;
+}
+
+#favorites-export-modal .favorites-share-body > .font-size-small {
+  margin-block-start: 1rem;
 }
 
 /* The fixed result notice. It is outside the dialog so the counts stay
@@ -237,17 +260,28 @@ button#favorites-import-replace {
   display: none;
 }
 
-/* The share control beside the SVG action button. It is an icon-only button,
-   so it takes the bare look of the modal close control rather than the boxed
-   look `main button` gives. It is shown only while the favorites panel is on
+/* The action button is centred by `.download-button`. The wrapper shrinks to
+   the button, so the share icon can sit just outside its inline end without
+   pulling the button off centre. */
+.action-with-share {
+  position: relative;
+}
+
+/* The share control beside the SVG action button. It stays a bare icon, like
+   the other clickable icons on the page, and takes the app's text colour so
+   it follows every theme. It is shown only while the favorites panel is on
    screen. */
 button#favorites-share-button {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 100%;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
   background: none;
   border: none;
-  color: inherit;
+  color: var(--color-text);
   cursor: pointer;
   padding: 0 0.5rem;
   margin-inline-start: 0.5rem;
@@ -269,14 +303,6 @@ button#favorites-share-button:disabled {
   border: none;
   margin: 0;
   padding: 0;
-}
-
-.favorites-share-choice {
-  padding-block-end: 1rem;
-}
-
-.favorites-share-choice .example {
-  padding-block-start: 0.25rem;
 }
 
 /* Replacing the list cannot be undone, so its heading carries the warning
