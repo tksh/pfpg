@@ -94,6 +94,7 @@
   "favorites.import.copyUrl": "URL kopieren",
   "favorites.import.abort": "Stoppen",
   "favorites.import.aborted": "Import gestoppt. Ihre Favoriten wurden nicht geändert.",
+  "favorites.import.nothingToImport": "Es konnte kein geteiltes Werk importiert werden. Ihre Favoriten wurden nicht geändert.",
   "favorites.import.progress": "Speichern {done} / {total}…",
   "favorites.import.storageUnavailable": "Dieser Browser kann keine Favoriten speichern. Sie können die URL weiterhin ansehen und kopieren.",
   "favorites.import.loadFailed": "Das geteilte Set konnte nicht geladen werden.",

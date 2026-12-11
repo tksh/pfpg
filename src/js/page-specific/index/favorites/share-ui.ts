@@ -40,6 +40,7 @@ let previewGeneration = 0;
 let sharedItems: string[] = [];
 let skippedItems = 0;
 let importPage = 1;
+let importPageCount = 1;
 let receivedUrl = "";
 
 // Whether a save is running. A hashchange is ignored while it is, so the set
@@ -176,6 +177,13 @@ async function openImportDialog(
   const urlField = getInput("favorites-import-url");
   urlField.value = receivedUrl;
 
+  // Every new set starts on the safe choice. A replacement must not be one
+  // click away because the previous set was left on Replace.
+  const defaultChoice = storage === null ? "discard" : "merge";
+  getInput("favorites-import-merge").checked = defaultChoice === "merge";
+  getInput("favorites-import-replace").checked = false;
+  getInput("favorites-import-discard").checked = defaultChoice === "discard";
+
   const currentCount = await readCurrentCount();
   if (generation !== loadGeneration) return;
 
@@ -222,6 +230,7 @@ async function renderImportPreview(generation: number): Promise<void> {
     1,
     Math.ceil(sharedItems.length / FAVORITES_PER_PAGE),
   );
+  importPageCount = pageCount;
   importPage = Math.min(Math.max(importPage, 1), pageCount);
   const start = (importPage - 1) * FAVORITES_PER_PAGE;
 
@@ -268,6 +277,7 @@ function createPreviewCell(): {
 }
 
 function updateImportPagination(pageCount: number): void {
+  importPageCount = pageCount;
   getElement("favorites-import-page-indicator").textContent = t(
     "favorites.page",
     { page: importPage, pages: pageCount },
@@ -432,6 +442,9 @@ function updateStorageAvailability(): void {
   getButton("favorites-import-apply").disabled = running ||
     (unavailable && checkedImportChoice() !== "discard");
   getButton("favorites-import-close").disabled = running;
+  getButton("favorites-import-prev").disabled = running || importPage <= 1;
+  getButton("favorites-import-next").disabled = running ||
+    importPage >= importPageCount;
   getElement("favorites-import-storage-note").hidden = !unavailable;
 }
 
@@ -481,6 +494,13 @@ async function saveSharedSet(mode: "merge" | "replace"): Promise<void> {
       // The reader cancelled: the database was never touched.
       setRunning(false);
       showNotice(t("favorites.import.aborted"));
+      return;
+    }
+    if (prepared.entries.length === 0) {
+      // Every item failed id resolution. A replacement would clear the list
+      // and put nothing back, so stop before the write.
+      setRunning(false);
+      showNotice(t("favorites.import.nothingToImport"));
       return;
     }
 

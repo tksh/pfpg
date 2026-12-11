@@ -473,11 +473,8 @@ Deno.test("without a database only discard is available", async () => {
     assertEquals(merge.disabled, true);
     assertEquals(replace.disabled, true);
     assertEquals(discard.disabled, false);
-    assertEquals(apply.disabled, true);
-
-    merge.checked = false;
-    discard.checked = true;
-    await discard.dispatch("change");
+    assertEquals(merge.checked, false);
+    assertEquals(discard.checked, true);
     assertEquals(apply.disabled, false);
 
     assertEquals(
@@ -617,7 +614,7 @@ Deno.test("stopping an import writes nothing and keeps the dialog and the URL", 
   // Keep the id resolution pending long enough for the stop control to be
   // revealed; the abort then returns before the first item is resolved.
   storage.listDelayMs = 50;
-  const payload = await encodeShareItems(distinctItems());
+  const payload = await encodeShareItems(sharedItems(10));
   let prevented = false;
 
   await withShareUi({
@@ -643,9 +640,12 @@ Deno.test("stopping an import writes nothing and keeps the dialog and the URL", 
     });
     assertEquals(prevented, true);
 
-    // The stop control is revealed after the configured delay.
+    // The stop control is revealed after the configured delay, and paging is
+    // held while the import runs.
     await new Promise((resolve) => setTimeout(resolve, 0));
     assertEquals(running.hidden, false);
+    assertEquals(harness.elements.get("favorites-import-prev")!.disabled, true);
+    assertEquals(harness.elements.get("favorites-import-next")!.disabled, true);
 
     await harness.elements.get("favorites-import-abort")!.click();
     await saving;
@@ -656,6 +656,11 @@ Deno.test("stopping an import writes nothing and keeps the dialog and the URL", 
     assertEquals(harness.location.hash, `#fav=${payload}`);
     assertEquals(apply.disabled, false);
     assertEquals(running.hidden, true);
+    assertEquals(harness.elements.get("favorites-import-prev")!.disabled, true);
+    assertEquals(
+      harness.elements.get("favorites-import-next")!.disabled,
+      false,
+    );
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
       "Import stopped. Your favorites were not changed.",
@@ -754,6 +759,77 @@ Deno.test("closing the dialog keeps the fragment", async () => {
     assertEquals(harness.location.hash, `#fav=${payload}`);
     assertEquals(harness.historyUrls, []);
   });
+});
+
+Deno.test("a set with nothing importable is not written", async () => {
+  const storage = new FakeStorage([{
+    id: "keep",
+    params: PARAMS,
+    ts: "2026-11-29T10:00:00.000Z",
+  }]);
+  const broken = [
+    `${PARAMS}&groupColors=zz`,
+    `${OTHER_PARAMS}&groupColors=zz`,
+  ];
+  const payload = await encodeShareItems(broken);
+
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage,
+    quiet: true,
+  }, async (harness) => {
+    harness.elements.get("favorites-import-merge")!.checked = false;
+    harness.elements.get("favorites-import-replace")!.checked = true;
+    await harness.elements.get("favorites-import-apply")!.click();
+
+    assertEquals(storage.replaceAllCalls, 0);
+    assertEquals(storage.addManyCalls, 0);
+    assertEquals(storage.entries.length, 1);
+    assertEquals(harness.elements.get("favorites-import-modal")!.open, true);
+    assertEquals(harness.location.hash, `#fav=${payload}`);
+    assertEquals(
+      harness.elements.get("favorites-share-notice")!.textContent,
+      "No shared work could be imported. Your favorites were not changed.",
+    );
+  });
+});
+
+Deno.test("a new set starts on merge even after replace was chosen", async () => {
+  const first = await encodeShareItems(sharedItems(3));
+  const second = await encodeShareItems(sharedItems(2));
+
+  await withShareUi({
+    hash: `#fav=${first}`,
+    storage: new FakeStorage([]),
+  }, async (harness) => {
+    const merge = harness.elements.get("favorites-import-merge")!;
+    const replace = harness.elements.get("favorites-import-replace")!;
+    merge.checked = false;
+    replace.checked = true;
+    await replace.dispatch("change");
+
+    await harness.elements.get("favorites-import-close")!.click();
+    harness.location.hash = `#fav=${second}`;
+    harness.location.href = `https://example.test/index.html#fav=${second}`;
+    await harness.dispatchHashChange();
+
+    assertEquals(merge.checked, true);
+    assertEquals(replace.checked, false);
+    assertEquals(
+      harness.elements.get("favorites-import-apply")!.disabled,
+      false,
+    );
+  });
+});
+
+Deno.test("the import dialog does not light-dismiss", async () => {
+  const html = await Deno.readTextFile(
+    new URL("../src/index.html", import.meta.url),
+  );
+  assert(
+    /id="favorites-import-modal"[^>]*closedby="closerequest"/.test(html),
+    "a backdrop click must not close a running import",
+  );
 });
 
 Deno.test("the share button belongs to the favorites panel", async () => {

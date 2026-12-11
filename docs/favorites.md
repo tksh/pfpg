@@ -191,7 +191,8 @@ payload, and a failed save leave it in place, so the URL remains the copy of the
 set. Closing with × or Escape is therefore different from Discard: only Discard
 removes the shared part of the URL.
 
-The reader chooses one of three actions and presses Apply:
+The reader chooses one of three actions and presses Apply. Every new set starts
+on Merge (or on Discard when the browser cannot save favorites):
 
 - **Merge** (the default) keeps the current list and adds works that are not
   saved yet. Works already saved keep their stored params and timestamp.
@@ -202,10 +203,12 @@ The reader chooses one of three actions and presses Apply:
 Merge and Replace resolve every shared item to its canonical id first, with a
 stop that writes nothing. The progress line and the Stop control appear only
 when the import runs long enough to need them; a small set closes without
-flashing them. A failed resolve is skipped; a repeated id is counted once and
-the first (newest) item wins. The final write is one IndexedDB transaction:
-`addMany` for a union, or `replaceAll` for a replacement. A replacement that
-fails leaves the old list in place.
+flashing them. A failed resolve is skipped, but if no shared item resolves at
+all, the dialog stops and reports that nothing could be imported; an empty
+replacement is never written. A repeated id is counted once and the first
+(newest) item wins. The final write is one IndexedDB transaction: `addMany` for
+a union, or `replaceAll` for a replacement. A replacement that fails leaves the
+old list in place.
 
 After a successful save the fragment is removed, the dialog closes, the
 favorites panel is redrawn at page one, and a notice reports the counts: new,

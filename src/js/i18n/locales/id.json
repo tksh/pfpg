@@ -94,6 +94,7 @@
   "favorites.import.copyUrl": "Salin URL",
   "favorites.import.abort": "Hentikan",
   "favorites.import.aborted": "Impor dihentikan. Favorit Anda tidak berubah.",
+  "favorites.import.nothingToImport": "Tidak ada karya yang dibagikan yang dapat diimpor. Favorit Anda tidak berubah.",
   "favorites.import.progress": "Menyimpan {done} / {total}…",
   "favorites.import.storageUnavailable": "Browser ini tidak dapat menyimpan favorit. Anda tetap dapat melihat dan menyalin URL.",
   "favorites.import.loadFailed": "Set yang dibagikan tidak dapat dimuat.",

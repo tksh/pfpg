@@ -11,6 +11,7 @@ import {
   SHARE_URL_EXPORT_MAX,
   ShareDecodedSizeError,
   ShareDecodeError,
+  ShareUrlEmptyError,
   ShareUrlTooLongError,
   withSharedHash,
 } from "favorites/share-url";
@@ -223,10 +224,27 @@ Deno.test("the artwork query is part of the exported URL", async () => {
   assertEquals(result.included, 1);
 });
 
-Deno.test("a set that cannot fit even when empty is an error", async () => {
+Deno.test("an empty set is not a share URL", async () => {
+  await assertRejects(
+    () => buildShareUrl("https://example.test/", "", []),
+    ShareUrlEmptyError,
+  );
+});
+
+Deno.test("a set that does not fit even with no items is an error", async () => {
   const baseUrl = `https://example.test/${"a".repeat(SHARE_URL_EXPORT_MAX)}`;
   await assertRejects(
-    () => buildShareUrl(baseUrl, "", []),
+    () => buildShareUrl(baseUrl, "", ["bits=~7"]),
+    ShareUrlTooLongError,
+  );
+});
+
+Deno.test("a non-empty set is never exported as zero items", async () => {
+  // Make the URL with no items fit exactly, so only the empty candidate fits.
+  const emptyPayload = await encodeShareItems([]);
+  const base = "a".repeat(SHARE_URL_EXPORT_MAX - 5 - emptyPayload.length);
+  await assertRejects(
+    () => buildShareUrl(base, "", ["bits=~7"]),
     ShareUrlTooLongError,
   );
 });

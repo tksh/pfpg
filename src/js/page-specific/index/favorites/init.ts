@@ -25,7 +25,9 @@ async function initFavorites(): Promise<void> {
   initFavoritesActions(storage);
   // The shared set is a second surface next to the reader's own list, so its
   // decode does not hold up the grid.
-  void initFavoritesShare(storage);
+  void initFavoritesShare(storage).catch((error) => {
+    console.error("favorites: cannot start the share UI", error);
+  });
   // Resolve the work on screen before the first draw: the grid opens on the
   // page that holds it, and its cell is marked from the start.
   await syncFavoritesButtonState();

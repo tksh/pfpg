@@ -94,6 +94,7 @@
   "favorites.import.copyUrl": "URL をコピー",
   "favorites.import.abort": "中止",
   "favorites.import.aborted": "読み込みを中止しました。お気に入りは変更されていません。",
+  "favorites.import.nothingToImport": "取り込める共有作品がありませんでした。お気に入りは変更されていません。",
   "favorites.import.progress": "保存中 {done} / {total}…",
   "favorites.import.storageUnavailable": "このブラウザはお気に入りを保存できません。URL の閲覧とコピーはできます。",
   "favorites.import.loadFailed": "共有セットを読み込めませんでした。",

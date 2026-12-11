@@ -68,6 +68,13 @@ async function prepareImport(
   let invalid = 0;
   let duplicate = 0;
 
+  const reportProgress = (index: number): void => {
+    const done = index + 1;
+    if (done === items.length || done % yieldEvery === 0) {
+      options.onProgress?.(done, items.length);
+    }
+  };
+
   for (let index = 0; index < items.length; index++) {
     if (options.signal?.aborted) return null;
 
@@ -77,13 +84,13 @@ async function prepareImport(
       id = await resolveId(params);
     } catch {
       invalid++;
-      options.onProgress?.(index + 1, items.length);
+      reportProgress(index);
       continue;
     }
 
     if (seen.has(id)) {
       duplicate++;
-      options.onProgress?.(index + 1, items.length);
+      reportProgress(index);
       continue;
     }
 
@@ -91,7 +98,7 @@ async function prepareImport(
     entries.push({ id, params });
     if (existingById.has(id)) existing++;
     else newly++;
-    options.onProgress?.(index + 1, items.length);
+    reportProgress(index);
 
     if ((index + 1) % yieldEvery === 0) {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -130,6 +137,10 @@ async function applyImport(
   prepared: PreparedImport,
   storage: FavoritesStorage,
 ): Promise<void> {
+  if (mode === "replace" && prepared.entries.length === 0) {
+    throw new Error("applyImport: refusing to replace with an empty set");
+  }
+
   if (mode === "replace") {
     const base = Date.now();
     await storage.replaceAll(

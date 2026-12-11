@@ -94,6 +94,7 @@
   "favorites.import.copyUrl": "Copiar URL",
   "favorites.import.abort": "Detener",
   "favorites.import.aborted": "Importación detenida. Tus favoritos no han cambiado.",
+  "favorites.import.nothingToImport": "No se pudo importar ninguna obra compartida. Tus favoritos no han cambiado.",
   "favorites.import.progress": "Guardando {done} / {total}…",
   "favorites.import.storageUnavailable": "Este navegador no puede guardar favoritos. Aún puedes ver y copiar la URL.",
   "favorites.import.loadFailed": "No se pudo cargar el conjunto compartido.",

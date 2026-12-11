@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "@std/assert";
 import { type FavoriteEntry } from "favorites/favorite-entry";
 import {
   applyImport,
@@ -109,7 +109,7 @@ Deno.test("progress runs once per shared item", async () => {
     onProgress: (done, total) => progress.push([done, total]),
     yieldEvery: 2,
   });
-  assertEquals(progress, [[1, 5], [2, 5], [3, 5], [4, 5], [5, 5]]);
+  assertEquals(progress, [[2, 5], [4, 5], [5, 5]]);
 });
 
 Deno.test("the batch keeps the shared order and its timestamps descend", async () => {
@@ -166,12 +166,14 @@ Deno.test("a replacement swaps the whole list in the shared order", async () => 
 Deno.test("an abort returns null and writes nothing", async () => {
   const storage = new RecordingStorage(EXISTING);
   const controller = new AbortController();
+  let calls = 0;
   const prepared = await prepareImport(ITEMS, storage, {
-    resolveId,
-    signal: controller.signal,
-    onProgress: (done) => {
-      if (done === 2) controller.abort();
+    resolveId: async (params: string) => {
+      calls++;
+      if (calls === 2) controller.abort();
+      return await resolveId(params);
     },
+    signal: controller.signal,
     yieldEvery: 100,
   });
 
@@ -216,4 +218,26 @@ Deno.test("an empty set prepares an empty import", async () => {
     duplicate: 0,
     remaining: EXISTING.length,
   });
+});
+
+Deno.test("a replacement with no prepared entry is refused", async () => {
+  const storage = new RecordingStorage(EXISTING);
+  const prepared: PreparedImport = {
+    entries: [],
+    counts: {
+      total: 2,
+      unique: 0,
+      newly: 0,
+      existing: 0,
+      invalid: 2,
+      duplicate: 0,
+      remaining: 3,
+    },
+  };
+
+  await assertRejects(
+    () => applyImport("replace", prepared, storage),
+    Error,
+  );
+  assertEquals(storage.replaceAllCalls.length, 0);
 });

@@ -19,6 +19,7 @@ export {
   SHARE_URL_MAX,
   ShareDecodedSizeError,
   ShareDecodeError,
+  ShareUrlEmptyError,
   ShareUrlTooLongError,
   withSharedHash,
 };
@@ -62,6 +63,16 @@ class ShareDecodedSizeError extends Error {
       `Shared favorites payload exceeds ${MAX_SHARE_DECODED_BYTES} bytes`,
     );
     this.name = "ShareDecodedSizeError";
+  }
+}
+
+/**
+ * An export with no items to put in the URL.
+ */
+class ShareUrlEmptyError extends Error {
+  constructor() {
+    super("A share URL needs at least one item");
+    this.name = "ShareUrlEmptyError";
   }
 }
 
@@ -276,6 +287,8 @@ async function buildShareUrl(
   mainQuery: string,
   items: string[],
 ): Promise<{ url: string; included: number; total: number }> {
+  if (items.length === 0) throw new ShareUrlEmptyError();
+
   const candidate = async (count: number): Promise<string | null> => {
     const selected = items.slice(0, count);
     const json = sharePayloadJson(selected);
@@ -317,7 +330,9 @@ async function buildShareUrl(
     }
   }
 
-  if (best === null) throw new ShareUrlTooLongError();
+  // An import rejects a set with no readable item, so a URL that carries no
+  // item would be a link that cannot be opened. Fail instead of returning it.
+  if (best === null || best.count === 0) throw new ShareUrlTooLongError();
   return { url: best.url, included: best.count, total };
 }
 
