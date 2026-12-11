@@ -181,24 +181,29 @@ keeps the `#fav=` fragment. Other fragments keep the old behavior.
 
 Opening a valid `#fav=` URL shows the import dialog. It previews every shared
 item in pages of nine, with the 3 × 3 shape of the grid, so the reader can see
-the whole set before choosing a save action. The dialog also shows the number of
+the whole set before choosing what to do. The dialog also shows the number of
 shared items, the number of current favorites, the number of items that could
 not be read, and the received URL for copying or forwarding.
 
-The dialog changes nothing by itself. The fragment is removed only after a save
-succeeds; cancel, the close control, Escape, an invalid payload, and a failed
-save leave it in place, so the URL remains the copy of the set.
+The dialog changes nothing by itself. The fragment is removed after a save
+succeeds or after an explicit discard; the close control, Escape, an invalid
+payload, and a failed save leave it in place, so the URL remains the copy of the
+set. Closing with × or Escape is therefore different from Discard: only Discard
+removes the shared part of the URL.
 
-- **Add all** keeps the current list and adds works that are not saved yet.
-- **Replace with the shared set** swaps the whole list. The dialog says that
-  this cannot be undone.
+The reader chooses one of three actions and presses Apply:
 
-Both actions resolve every shared item to its canonical id first, with progress
-and a cancel that writes nothing. A failed resolve is skipped; a work that is
-already saved keeps its stored params and timestamp; a repeated id is counted
-once and the first (newest) item wins. The final write is one IndexedDB
-transaction: `addMany` for a union, or `replaceAll` for a replacement. A
-replacement that fails leaves the old list in place.
+- **Merge** (the default) keeps the current list and adds works that are not
+  saved yet. Works already saved keep their stored params and timestamp.
+- **Replace** swaps the whole list. The dialog says that this cannot be undone.
+- **Discard** imports nothing, removes the shared part of the URL, and closes
+  the dialog. It never writes to the database.
+
+Merge and Replace resolve every shared item to its canonical id first, with
+progress and a stop that writes nothing. A failed resolve is skipped; a repeated
+id is counted once and the first (newest) item wins. The final write is one
+IndexedDB transaction: `addMany` for a union, or `replaceAll` for a replacement.
+A replacement that fails leaves the old list in place.
 
 After a successful save the fragment is removed, the dialog closes, the
 favorites panel is redrawn at page one, and a notice reports the counts: new,
@@ -206,8 +211,8 @@ already saved, invalid, and duplicate; a replacement also reports how many
 current works were dropped. The panel itself is not switched.
 
 When `storage` is null (for example, a private browsing mode without IndexedDB),
-the dialog still previews the set and copies the URL, but the save buttons are
-disabled and the dialog says why.
+the dialog still previews the set and copies the URL, and Discard still works;
+Merge and Replace are disabled and the dialog says why.
 
 ### Exporting
 

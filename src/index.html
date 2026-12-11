@@ -984,7 +984,7 @@
       <dialog id="favorites-import-modal" class="modal" closedby="any">
         <div class="modal-content favorites-share-modal">
           <h2 class="text-align-center"
-            data-i18n="favorites.import.heading">Import shared favorites</h2>
+            data-i18n="favorites.import.heading">Shared favorites</h2>
           <p id="favorites-import-summary"></p>
           <p id="favorites-import-skipped" class="font-size-small" hidden></p>
           <div id="favorites-import-preview"></div>
@@ -1006,22 +1006,57 @@
           </div>
           <p id="favorites-import-storage-note" class="font-size-small" hidden
             data-i18n="favorites.import.storageUnavailable">This browser cannot save favorites. You can still view and copy the URL.</p>
-          <p id="favorites-import-irreversible" class="font-size-small" hidden
-            data-i18n="favorites.import.irreversible">Replacing the list cannot be undone.</p>
-          <p id="favorites-import-progress" hidden></p>
+          <!-- One choice per action, with a full sentence under each. The
+               radio group keeps the three meanings readable at any width. -->
+          <fieldset class="favorites-share-choices">
+            <legend class="display-none"
+              data-i18n="favorites.import.choicesLegend">Import choice</legend>
+            <div class="input-group favorites-share-choice">
+              <input type="radio" id="favorites-import-merge"
+                name="favorites-import-choice" value="merge" checked>
+              <label for="favorites-import-merge"
+                data-i18n="favorites.import.choice.merge">Merge</label>
+              <div class="example padding-inline-start-1">
+                <p class="font-size-small"
+                  data-i18n="favorites.import.choice.merge.description">Keep your current favorites and add the shared works. Works already saved are skipped.</p>
+              </div>
+            </div>
+            <div class="input-group favorites-share-choice">
+              <input type="radio" id="favorites-import-replace"
+                name="favorites-import-choice" value="replace">
+              <label for="favorites-import-replace"
+                data-i18n="favorites.import.choice.replace">Replace</label>
+              <div class="example padding-inline-start-1">
+                <p class="font-size-small"
+                  data-i18n="favorites.import.choice.replace.description">Delete your current favorites and keep only the shared works. This cannot be undone.</p>
+              </div>
+            </div>
+            <div class="input-group favorites-share-choice">
+              <input type="radio" id="favorites-import-discard"
+                name="favorites-import-choice" value="discard">
+              <label for="favorites-import-discard"
+                data-i18n="favorites.import.choice.discard">Discard</label>
+              <div class="example padding-inline-start-1">
+                <p class="font-size-small"
+                  data-i18n="favorites.import.choice.discard.description">Import nothing. Remove the shared part from the URL and close this dialog. Closing with × or Escape keeps the URL.</p>
+              </div>
+            </div>
+          </fieldset>
           <div class="favorites-share-actions">
-            <button type="button" id="favorites-import-add"
-              data-i18n="favorites.import.add">Add all</button>
-            <button type="button" id="favorites-import-replace"
-              class="destructive"
-              data-i18n="favorites.import.replace">Replace with the shared set</button>
-            <button type="button" id="favorites-import-abort" hidden
-              data-i18n="favorites.import.abort">Cancel import</button>
+            <button type="button" id="favorites-import-apply"
+              data-i18n="favorites.import.apply">Apply</button>
+          </div>
+          <div id="favorites-import-running"
+            class="favorites-share-progress" hidden>
+            <p id="favorites-import-progress"></p>
+            <button type="button" id="favorites-import-abort"
+              data-i18n="favorites.import.abort">Stop</button>
           </div>
           <!-- The close control stays last so the tab order is unchanged. -->
           <button id="favorites-import-close" type="button" command="close"
             commandfor="favorites-import-modal" class="modal-close-icon"
-            data-i18n-aria="favorites.import.close"><span
+            data-i18n-aria="favorites.import.closeKeepsUrl"
+            data-i18n-title="favorites.import.closeKeepsUrl"><span
               class="material-symbols-outlined">close</span></button>
         </div>
       </dialog>

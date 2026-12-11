@@ -128,11 +128,13 @@ function makeElements(): Map<string, FakeElement> {
     "favorites-import-url",
     "favorites-import-copy",
     "favorites-import-close",
-    "favorites-import-add",
+    "favorites-import-merge",
     "favorites-import-replace",
+    "favorites-import-discard",
+    "favorites-import-apply",
     "favorites-import-abort",
+    "favorites-import-running",
     "favorites-import-storage-note",
-    "favorites-import-irreversible",
     "favorites-import-progress",
     "favorites-share-notice",
     "favorites-share-button",
@@ -153,7 +155,9 @@ function makeElements(): Map<string, FakeElement> {
     "favorites-panel",
     "svg-string",
   ];
-  return new Map(ids.map((id) => [id, makeElement()]));
+  const elements = new Map(ids.map((id) => [id, makeElement()]));
+  elements.get("favorites-import-merge")!.checked = true;
+  return elements;
 }
 
 function restoreProperty(
@@ -445,18 +449,28 @@ Deno.test("an invalid hashchange closes an open dialog", async () => {
   });
 });
 
-Deno.test("without a database the set is readable but not savable", async () => {
+Deno.test("without a database only discard is available", async () => {
   const payload = await encodeShareItems(sharedItems(2));
   await withShareUi({
     hash: `#fav=${payload}`,
     storage: null,
   }, async (harness) => {
+    const merge = harness.elements.get("favorites-import-merge")!;
+    const replace = harness.elements.get("favorites-import-replace")!;
+    const discard = harness.elements.get("favorites-import-discard")!;
+    const apply = harness.elements.get("favorites-import-apply")!;
+
     assertEquals(harness.elements.get("favorites-import-modal")!.open, true);
-    assertEquals(harness.elements.get("favorites-import-add")!.disabled, true);
-    assertEquals(
-      harness.elements.get("favorites-import-replace")!.disabled,
-      true,
-    );
+    assertEquals(merge.disabled, true);
+    assertEquals(replace.disabled, true);
+    assertEquals(discard.disabled, false);
+    assertEquals(apply.disabled, true);
+
+    merge.checked = false;
+    discard.checked = true;
+    await discard.dispatch("change");
+    assertEquals(apply.disabled, false);
+
     assertEquals(
       harness.elements.get("favorites-import-storage-note")!.hidden,
       false,
@@ -504,7 +518,24 @@ function distinctItems(): string[] {
   return [PARAMS, OTHER_PARAMS];
 }
 
-Deno.test("adding a set writes once, clears the fragment and redraws", async () => {
+Deno.test("the default choice is merge", async () => {
+  const payload = await encodeShareItems(sharedItems(2));
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage: new FakeStorage([]),
+  }, (harness) => {
+    assertEquals(
+      harness.elements.get("favorites-import-merge")!.checked,
+      true,
+    );
+    assertEquals(
+      harness.elements.get("favorites-import-apply")!.disabled,
+      false,
+    );
+  });
+});
+
+Deno.test("merging a set writes once, clears the fragment and redraws", async () => {
   const existingId = await computeCanonicalId(PARAMS);
   const storage = new FakeStorage([{
     id: existingId,
@@ -517,7 +548,7 @@ Deno.test("adding a set writes once, clears the fragment and redraws", async () 
     hash: `#fav=${payload}`,
     storage,
   }, async (harness) => {
-    await harness.elements.get("favorites-import-add")!.click();
+    await harness.elements.get("favorites-import-apply")!.click();
 
     assertEquals(storage.addManyCalls, 1);
     assertEquals(storage.replaceAllCalls, 0);
@@ -533,7 +564,7 @@ Deno.test("adding a set writes once, clears the fragment and redraws", async () 
     assertEquals(kept?.params, PARAMS);
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
-      "Added: 1 new / 1 already saved / 0 unreadable / 0 duplicate",
+      "Merged: 1 new / 1 already saved / 0 unreadable / 0 duplicate",
     );
   });
 });
@@ -551,7 +582,12 @@ Deno.test("replacing a set writes once and reports the removed works", async () 
     hash: `#fav=${payload}`,
     storage,
   }, async (harness) => {
-    await harness.elements.get("favorites-import-replace")!.click();
+    const merge = harness.elements.get("favorites-import-merge")!;
+    const replace = harness.elements.get("favorites-import-replace")!;
+    merge.checked = false;
+    replace.checked = true;
+    await replace.dispatch("change");
+    await harness.elements.get("favorites-import-apply")!.click();
 
     assertEquals(storage.addManyCalls, 0);
     assertEquals(storage.replaceAllCalls, 1);
@@ -576,13 +612,15 @@ Deno.test("cancelling writes nothing and keeps the dialog and the URL", async ()
     hash: `#fav=${payload}`,
     storage,
   }, async (harness) => {
-    const add = harness.elements.get("favorites-import-add")!;
+    const apply = harness.elements.get("favorites-import-apply")!;
+    const merge = harness.elements.get("favorites-import-merge")!;
     const modal = harness.elements.get("favorites-import-modal")!;
-    const saving = add.click();
+    const saving = apply.click();
 
-    // The save disables the buttons before its first await, and Escape is
+    // The save disables the choices before its first await, and Escape is
     // held back while it runs.
-    assertEquals(add.disabled, true);
+    assertEquals(apply.disabled, true);
+    assertEquals(merge.disabled, true);
     await modal.dispatch("cancel", {
       preventDefault() {
         prevented = true;
@@ -597,7 +635,7 @@ Deno.test("cancelling writes nothing and keeps the dialog and the URL", async ()
     assertEquals(storage.replaceAllCalls, 0);
     assertEquals(modal.open, true);
     assertEquals(harness.location.hash, `#fav=${payload}`);
-    assertEquals(add.disabled, false);
+    assertEquals(apply.disabled, false);
   });
 });
 
@@ -611,7 +649,7 @@ Deno.test("a failed write is reported and leaves the fragment", async () => {
     storage,
     quiet: true,
   }, async (harness) => {
-    await harness.elements.get("favorites-import-add")!.click();
+    await harness.elements.get("favorites-import-apply")!.click();
 
     assertEquals(harness.location.hash, `#fav=${payload}`);
     assertEquals(
@@ -623,9 +661,53 @@ Deno.test("a failed write is reported and leaves the fragment", async () => {
       "Could not save. Your favorites were not changed.",
     );
     assertEquals(
-      harness.elements.get("favorites-import-add")!.disabled,
+      harness.elements.get("favorites-import-apply")!.disabled,
       false,
     );
+  });
+});
+
+Deno.test("discard removes the fragment without touching the database", async () => {
+  const storage = new FakeStorage([]);
+  const payload = await encodeShareItems(distinctItems());
+
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage,
+  }, async (harness) => {
+    const merge = harness.elements.get("favorites-import-merge")!;
+    const discard = harness.elements.get("favorites-import-discard")!;
+    merge.checked = false;
+    discard.checked = true;
+    await discard.dispatch("change");
+
+    await harness.elements.get("favorites-import-apply")!.click();
+
+    assertEquals(storage.addManyCalls, 0);
+    assertEquals(storage.replaceAllCalls, 0);
+    assertEquals(harness.elements.get("favorites-import-modal")!.open, false);
+    assertEquals(harness.location.hash, "");
+    assertEquals(harness.location.href, "https://example.test/index.html");
+    assertEquals(
+      harness.elements.get("favorites-share-notice")!.textContent,
+      "Shared list discarded.",
+    );
+    assert(harness.historyUrls.length > 0);
+  });
+});
+
+Deno.test("closing the dialog keeps the fragment", async () => {
+  const payload = await encodeShareItems(distinctItems());
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage: new FakeStorage([]),
+  }, async (harness) => {
+    const modal = harness.elements.get("favorites-import-modal")!;
+    await harness.elements.get("favorites-import-close")!.click();
+
+    assertEquals(modal.open, false);
+    assertEquals(harness.location.hash, `#fav=${payload}`);
+    assertEquals(harness.historyUrls, []);
   });
 });
 

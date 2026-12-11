@@ -16,6 +16,7 @@ interface FakeClassList {
 interface FakeElement {
   hidden: boolean;
   disabled: boolean;
+  checked: boolean;
   value: string;
   innerHTML: string;
   textContent: string;
@@ -66,6 +67,7 @@ function makeElement(): FakeElement {
     },
     hidden: false,
     disabled: false,
+    checked: false,
     value: "",
     textContent: "",
     get className() {

@@ -87,12 +87,20 @@ function wireImportDialog(): void {
   getButton("favorites-import-close").addEventListener("click", () => {
     closeImportModal();
   });
-  getButton("favorites-import-add").addEventListener("click", async () => {
-    await saveSharedSet("merge");
+  getButton("favorites-import-apply").addEventListener("click", async () => {
+    await applyImportChoice();
   });
-  getButton("favorites-import-replace").addEventListener("click", async () => {
-    await saveSharedSet("replace");
-  });
+  for (
+    const id of [
+      "favorites-import-merge",
+      "favorites-import-replace",
+      "favorites-import-discard",
+    ]
+  ) {
+    getInput(id).addEventListener("change", () => {
+      updateStorageAvailability();
+    });
+  }
   getButton("favorites-import-abort").addEventListener("click", () => {
     abortController?.abort();
   });
@@ -398,14 +406,46 @@ function closeExportDialog(): void {
   if (dialog.open) dialog.close();
 }
 
+function checkedImportChoice(): "merge" | "replace" | "discard" {
+  if (getInput("favorites-import-replace").checked) return "replace";
+  if (getInput("favorites-import-discard").checked) return "discard";
+  return "merge";
+}
+
 function updateStorageAvailability(): void {
   const unavailable = storage === null;
-  const disabled = unavailable || modalIsRunning;
-  getButton("favorites-import-add").disabled = disabled;
-  getButton("favorites-import-replace").disabled = disabled;
-  getButton("favorites-import-close").disabled = modalIsRunning;
+  const running = modalIsRunning;
+  // A browser without a database cannot merge or replace, but it can still
+  // discard the shared part of the URL.
+  getInput("favorites-import-merge").disabled = unavailable || running;
+  getInput("favorites-import-replace").disabled = unavailable || running;
+  getInput("favorites-import-discard").disabled = running;
+  getButton("favorites-import-apply").disabled = running ||
+    (unavailable && checkedImportChoice() !== "discard");
+  getButton("favorites-import-close").disabled = running;
   getElement("favorites-import-storage-note").hidden = !unavailable;
-  getElement("favorites-import-irreversible").hidden = unavailable;
+}
+
+async function applyImportChoice(): Promise<void> {
+  const choice = checkedImportChoice();
+  if (choice === "discard") {
+    discardSharedSet();
+    return;
+  }
+  await saveSharedSet(choice);
+}
+
+/**
+ * Drop the shared set without importing it.
+ *
+ * The database is untouched. Only this explicit choice removes the fragment:
+ * the close control, Escape, and a backdrop click leave it for a later try.
+ */
+function discardSharedSet(): void {
+  if (modalIsRunning) return;
+  removeSharedFragment();
+  closeImportModal();
+  showNotice(t("favorites.import.discarded"));
 }
 
 /**
@@ -482,15 +522,15 @@ async function finishImport(
 
 function setRunning(running: boolean): void {
   modalIsRunning = running;
-  getElement("favorites-import-progress").hidden = !running;
-  getButton("favorites-import-abort").hidden = !running;
+  getElement("favorites-import-running").hidden = !running;
   updateStorageAvailability();
 }
 
 function updateImportProgress(done: number, total: number): void {
-  const progress = getElement("favorites-import-progress");
-  progress.hidden = false;
-  progress.textContent = t("favorites.import.progress", { done, total });
+  getElement("favorites-import-progress").textContent = t(
+    "favorites.import.progress",
+    { done, total },
+  );
 }
 
 function removeSharedFragment(): void {
