@@ -15,6 +15,7 @@ const HIDDEN_ELEMENTS = [
   "button-action-info",
   "favorites-empty",
   "favorites-grid",
+  "favorites-import-pagination",
   "favorites-import-running",
   "favorites-pagination",
   "favorites-panel",

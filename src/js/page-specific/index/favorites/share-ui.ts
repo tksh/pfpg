@@ -1,7 +1,10 @@
 import {
+  clampFavoritesPage,
   FAVORITES_PER_PAGE,
+  favoritesPageCount,
   renderFavoritesGrid,
   sortByNewestFirst,
+  updatePaginationControls,
 } from "favorites/grid";
 import { renderThumbnailUri } from "favorites/render-thumbnail";
 import {
@@ -226,12 +229,9 @@ async function renderImportPreview(generation: number): Promise<void> {
   const preview = getElement("favorites-import-preview");
   preview.innerHTML = "";
 
-  const pageCount = Math.max(
-    1,
-    Math.ceil(sharedItems.length / FAVORITES_PER_PAGE),
-  );
+  const pageCount = favoritesPageCount(sharedItems.length);
   importPageCount = pageCount;
-  importPage = Math.min(Math.max(importPage, 1), pageCount);
+  importPage = clampFavoritesPage(importPage, pageCount);
   const start = (importPage - 1) * FAVORITES_PER_PAGE;
 
   for (
@@ -278,12 +278,16 @@ function createPreviewCell(): {
 
 function updateImportPagination(pageCount: number): void {
   importPageCount = pageCount;
-  getElement("favorites-import-page-indicator").textContent = t(
-    "favorites.page",
-    { page: importPage, pages: pageCount },
+  updatePaginationControls(
+    {
+      container: getElement("favorites-import-pagination"),
+      indicator: getElement("favorites-import-page-indicator"),
+      previous: getButton("favorites-import-prev"),
+      next: getButton("favorites-import-next"),
+    },
+    importPage,
+    pageCount,
   );
-  getButton("favorites-import-prev").disabled = importPage <= 1;
-  getButton("favorites-import-next").disabled = importPage >= pageCount;
 }
 
 async function turnImportPage(delta: number): Promise<void> {

@@ -184,6 +184,12 @@
   margin-block-end: 1rem;
 }
 
+/* The `hidden` attribute has to win over the flex display above: a set that
+   fits on one page needs no row. */
+#favorites-import-pagination[hidden] {
+  display: none;
+}
+
 #favorites-import-pagination button {
   display: flex;
   align-items: center;

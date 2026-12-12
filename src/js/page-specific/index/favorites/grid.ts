@@ -14,9 +14,11 @@ export {
   favoritesPageCount,
   findFavoritePage,
   initFavoritesGrid,
+  type PaginationElements,
   renderFavoritesGrid,
   setActiveFavoriteId,
   sortByNewestFirst,
+  updatePaginationControls,
 };
 
 /**
@@ -97,7 +99,7 @@ function initFavoritesGrid(): void {
   prevButton.addEventListener("click", () => turnPage(-1));
   nextButton.addEventListener("click", () => turnPage(1));
 
-  onSidePanelChange(() => updatePaginationVisibility());
+  onSidePanelChange(() => updatePagination());
 }
 
 interface RenderFavoritesGridOptions {
@@ -306,48 +308,72 @@ function readTitleParam(params: string): string | null {
 }
 
 /**
+ * The elements of a pagination row.
+ */
+interface PaginationElements {
+  container: HTMLElement;
+  indicator: HTMLElement;
+  previous: HTMLButtonElement;
+  next: HTMLButtonElement;
+}
+
+/**
+ * Draw a pagination row, or hide it when it has nothing to do.
+ *
+ * The favorites grid and the shared preview use the same row: one page needs
+ * no controls. The grid also hides it while the SVG panel is open, which is
+ * why visibility is a parameter rather than a rule inside.
+ */
+function updatePaginationControls(
+  elements: PaginationElements,
+  page: number,
+  pageCount: number,
+  visible = true,
+): void {
+  elements.container.hidden = !visible || pageCount <= 1;
+  elements.indicator.textContent = t("favorites.page", {
+    page,
+    pages: pageCount,
+  });
+  elements.previous.disabled = page <= 1;
+  elements.next.disabled = page >= pageCount;
+}
+
+/**
  * Write the pagination row: the page number and the two buttons.
+ *
+ * The row belongs to the favorites panel: it is shown while that panel is
+ * open, and only when the list needs more than one page.
  */
 function updatePagination(): void {
-  updatePaginationVisibility();
-
+  const paginationElement = document.getElementById("favorites-pagination");
+  if (paginationElement === null) {
+    throw new Error("updatePagination: missing element #favorites-pagination");
+  }
   const indicatorElement = document.getElementById("favorites-page-indicator");
   if (indicatorElement === null) {
     throw new Error(
       "updatePagination: missing element #favorites-page-indicator",
     );
   }
-  indicatorElement.textContent = t("favorites.page", {
-    page: currentPage,
-    pages: currentPageCount,
-  });
-
   const prevButton = document.getElementById("favorites-prev-page");
   if (prevButton === null) {
     throw new Error("updatePagination: missing element #favorites-prev-page");
   }
-  (prevButton as HTMLButtonElement).disabled = currentPage <= 1;
-
   const nextButton = document.getElementById("favorites-next-page");
   if (nextButton === null) {
     throw new Error("updatePagination: missing element #favorites-next-page");
   }
-  (nextButton as HTMLButtonElement).disabled = currentPage >= currentPageCount;
-}
 
-/**
- * Show the pagination row only when it has something to do.
- *
- * The row belongs to the favorites panel: it is shown while that panel is
- * open, and only when the list needs more than one page.
- */
-function updatePaginationVisibility(): void {
-  const paginationElement = document.getElementById("favorites-pagination");
-  if (paginationElement === null) {
-    throw new Error(
-      "updatePaginationVisibility: missing element #favorites-pagination",
-    );
-  }
-  const favoritesOpen = currentSidePanel() === "favorites";
-  paginationElement.hidden = !favoritesOpen || currentPageCount <= 1;
+  updatePaginationControls(
+    {
+      container: paginationElement,
+      indicator: indicatorElement,
+      previous: prevButton as HTMLButtonElement,
+      next: nextButton as HTMLButtonElement,
+    },
+    currentPage,
+    currentPageCount,
+    currentSidePanel() === "favorites",
+  );
 }

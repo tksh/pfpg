@@ -129,6 +129,7 @@ function makeElements(): Map<string, FakeElement> {
     "favorites-import-summary",
     "favorites-import-skipped",
     "favorites-import-preview",
+    "favorites-import-pagination",
     "favorites-import-prev",
     "favorites-import-next",
     "favorites-import-page-indicator",
@@ -342,12 +343,28 @@ Deno.test("an empty shared set is not opened as an import", async () => {
   });
 });
 
+Deno.test("a one-page preview hides the pagination row", async () => {
+  const payload = await encodeShareItems(sharedItems(9));
+  await withShareUi({
+    hash: `#fav=${payload}`,
+    storage: new FakeStorage([]),
+  }, (harness) => {
+    assertEquals(
+      harness.elements.get("favorites-import-pagination")!.hidden,
+      true,
+    );
+  });
+});
+
 Deno.test("the preview pages through every shared item", async () => {
   const payload = await encodeShareItems(sharedItems(10));
   await withShareUi({
     hash: `#fav=${payload}`,
     storage: new FakeStorage([]),
   }, async (harness) => {
+    const pagination = harness.elements.get("favorites-import-pagination")!;
+    assertEquals(pagination.hidden, false);
+
     const next = harness.elements.get("favorites-import-next")!;
     await next.click();
 
