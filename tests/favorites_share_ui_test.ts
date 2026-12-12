@@ -1117,6 +1117,16 @@ Deno.test("the import copy control is an icon and the export one stays a button"
   );
 });
 
+Deno.test("both URL labels use the same row and field spacing", async () => {
+  const html = await Deno.readTextFile(
+    new URL("../src/index.html", import.meta.url),
+  );
+  assertEquals(
+    (html.match(/class="favorites-share-url-label-row"/g) ?? []).length,
+    2,
+  );
+});
+
 Deno.test("the export URL field is marked left-to-right", async () => {
   const html = await Deno.readTextFile(
     new URL("../src/index.html", import.meta.url),
