@@ -1007,14 +1007,19 @@
                   class="material-symbols-outlined">chevron_right</span></button>
             </div>
             <div class="input-group favorites-share-url-group">
-              <label for="favorites-import-url"
-                data-i18n="favorites.import.urlLabel">Received URL</label>
+              <div class="favorites-share-url-label-row">
+                <label for="favorites-import-url"
+                  data-i18n="favorites.import.urlLabel">Received URL</label>
+                <button type="button" id="favorites-import-copy"
+                  class="favorites-share-copy-icon"
+                  data-i18n-aria="favorites.import.copyUrl"
+                  data-i18n-title="favorites.import.copyUrl">
+                  <span class="material-symbols-outlined"
+                    aria-hidden="true">content_copy</span>
+                </button>
+              </div>
               <input id="favorites-import-url" type="text" readonly dir="ltr"
                 autocomplete="off" spellcheck="false">
-              <div class="favorites-share-url-actions">
-                <button type="button" id="favorites-import-copy"
-                  data-i18n="favorites.import.copyUrl">Copy URL</button>
-              </div>
             </div>
             <p id="favorites-import-storage-note" class="font-size-small" hidden
               data-i18n="favorites.import.storageUnavailable">This browser cannot save favorites. You can still view and copy the URL.</p>

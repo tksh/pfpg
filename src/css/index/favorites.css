@@ -128,15 +128,13 @@
   }
 }
 
-/* The share dialogs. The import dialog previews every shared work on pages
-   of nine, the same 3 × 3 shape as the favorites grid. The dialog is wider
-   than the other modals because it carries a URL field and a preview; 42rem
-   keeps both readable without stretching short content.
+/* The share dialogs use the same `.modal-content` sizing as the other
+   modals: the body decides the width and the heading and close control keep
+   the shared padding. The body is capped at 30rem so the long choice
+   sentences and the preview do not stretch the dialog across the desktop.
    The heading and the close control stay put while the body scrolls, so the
    close control does not slide away on a long preview. */
 .favorites-share-modal {
-  inline-size: min(90vw, 42rem);
-  max-inline-size: 42rem;
   max-block-size: 90dvh;
   display: flex;
   flex-direction: column;
@@ -145,8 +143,15 @@
 
 .favorites-share-body {
   flex: 1 1 auto;
+  inline-size: min(90vw, 30rem);
   min-block-size: 0;
   overflow: auto;
+}
+
+@media screen and (max-width: 512px) {
+  .favorites-share-body {
+    inline-size: 100%;
+  }
 }
 
 #favorites-import-preview {
@@ -199,20 +204,36 @@
 }
 
 /* A URL field is a labelled row like the other modal inputs. The import copy
-   control stays beside its field; the export copy control is the dialog's
-   main action and sits in the centred button box below. */
+   control is a bare material icon beside its label; the export copy control
+   is the dialog's main action and sits in the centred button box below. */
 .favorites-share-url-group input {
   inline-size: 100%;
   min-inline-size: 0;
 }
 
-.favorites-share-url-actions {
-  margin-block-start: 0.5rem;
-  text-align: end;
+.favorites-share-url-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
-.favorites-share-url-actions button {
-  padding: 0.25rem 0.5rem;
+/* The received URL is auxiliary and the field is already visible, so its copy
+   control is an icon rather than a second button. The modal appears in the
+   Light theme today, so use the same grey as the modal text instead of
+   following the theme. */
+.favorites-share-copy-icon {
+  background: none;
+  border: none;
+  color: rgb(102, 102, 102);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.favorites-share-copy-icon .material-symbols-outlined {
+  font-size: 1.25rem;
 }
 
 /* The primary action of a share dialog is centred, like the reset modal's
@@ -296,13 +317,23 @@ button#favorites-share-button:disabled {
   cursor: not-allowed;
 }
 
+/* Direct rows sit at the same inset as the choice fieldset, which keeps the
+   same 1rem gutter the other modals get from their fieldset. */
+.favorites-share-body > .input-group,
+#favorites-import-summary,
+#favorites-import-skipped,
+#favorites-import-storage-note,
+#favorites-export-status,
+#favorites-export-count,
+#favorites-export-modal .favorites-share-body > .font-size-small {
+  margin-inline: 1rem;
+}
+
 /* The three import choices. Each is a short heading with a full sentence
    under it, like the reset modal's categories, so the meaning does not have
    to fit into a button label. */
 .favorites-share-choices {
   border: none;
-  margin: 0;
-  padding: 0;
 }
 
 /* Replacing the list cannot be undone, so its heading carries the warning

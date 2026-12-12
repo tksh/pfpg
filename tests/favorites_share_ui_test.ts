@@ -1080,6 +1080,26 @@ Deno.test("the share dialogs are labelled and announce their status", async () =
   assert(/aria-hidden="true">share</.test(html));
 });
 
+Deno.test("the import copy control is an icon and the export one stays a button", async () => {
+  const html = await Deno.readTextFile(
+    new URL("../src/index.html", import.meta.url),
+  );
+  assert(
+    /id="favorites-import-copy"[\s\S]*?content_copy/.test(html),
+    "the received URL copy control is an icon",
+  );
+  assert(
+    /id="favorites-import-copy"[\s\S]*?favorites.import.copyUrl/.test(html),
+    "the icon keeps its accessible name",
+  );
+  assert(
+    /id="favorites-export-copy"[^>]*data-i18n="favorites.export.copy"/.test(
+      html,
+    ),
+    "the export copy action stays a text button",
+  );
+});
+
 Deno.test("the export URL field is marked left-to-right", async () => {
   const html = await Deno.readTextFile(
     new URL("../src/index.html", import.meta.url),
