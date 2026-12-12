@@ -214,7 +214,11 @@
 .favorites-share-url-label-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.25rem;
+  /* The same gap the modal's `.example` puts between an option heading and
+     its description. */
+  margin-block-end: 0.5rem;
 }
 
 /* The received URL is auxiliary and the field is already visible, so its copy

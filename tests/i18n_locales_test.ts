@@ -49,6 +49,20 @@ Deno.test("all locales share an identical key set", () => {
   }
 });
 
+Deno.test("the URL labels end with their locale's colon", () => {
+  for (const [code, json] of LOCALE_JSONS) {
+    const colon = code === "zh" ? "：" : ":";
+    assert(
+      json["favorites.import.urlLabel"]!.trimEnd().endsWith(colon),
+      `import URL label: ${code}`,
+    );
+    assert(
+      json["favorites.export.urlLabel"]!.trimEnd().endsWith(colon),
+      `export URL label: ${code}`,
+    );
+  }
+});
+
 Deno.test("locale values are non-empty strings in every file", () => {
   for (const key of Object.keys(en)) {
     for (const [code, json] of LOCALE_JSONS) {
