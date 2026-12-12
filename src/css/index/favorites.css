@@ -157,6 +157,10 @@
 #favorites-import-preview {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  /* Keep three rows when a page holds fewer than seven works: the dialog
+     below must not jump while paging. */
+  grid-template-rows: repeat(3, 1fr);
+  aspect-ratio: 1 / 1;
   gap: 0.25rem;
   inline-size: min(100%, 18rem);
   margin-block: 1rem;
