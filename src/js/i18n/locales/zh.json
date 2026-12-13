@@ -89,7 +89,7 @@
   "favorites.import.choice.discard.description": "不导入任何内容，从 URL 中移除共享部分并关闭此对话框。使用 × 或 Escape 关闭时 URL 会保留。",
   "favorites.import.apply": "执行",
   "favorites.import.closeKeepsUrl": "关闭（保留共享 URL）",
-  "favorites.import.discarded": "已丢弃共享列表。",
+  "favorites.import.discarded": "已丢弃共享收藏。",
   "favorites.import.urlLabel": "收到的 URL：",
   "favorites.import.copyUrl": "复制 URL",
   "favorites.import.abort": "停止",

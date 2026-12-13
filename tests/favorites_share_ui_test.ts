@@ -337,7 +337,7 @@ Deno.test("an empty shared set is not opened as an import", async () => {
     assertEquals(harness.elements.get("favorites-import-modal")!.open, false);
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
-      "Could not load the shared set.",
+      "Could not load the shared favorites.",
     );
     assertEquals(harness.location.hash, `#fav=${payload}`);
   });
@@ -406,7 +406,7 @@ Deno.test("an invalid payload tells the reader and leaves the URL", async () => 
     );
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
-      "Could not load the shared set.",
+      "Could not load the shared favorites.",
     );
     assertEquals(harness.elements.get("favorites-share-notice")!.hidden, false);
     assertEquals(harness.location.hash, "#fav=!!!");
@@ -469,7 +469,7 @@ Deno.test("an invalid hashchange closes an open dialog", async () => {
     assertEquals(harness.elements.get("favorites-import-modal")!.open, false);
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
-      "Could not load the shared set.",
+      "Could not load the shared favorites.",
     );
     assertEquals(harness.location.hash, "#fav=!!!");
   });
@@ -757,7 +757,7 @@ Deno.test("discard removes the fragment without touching the database", async ()
     assertEquals(harness.location.href, "https://example.test/index.html");
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
-      "Shared list discarded.",
+      "Shared favorites discarded.",
     );
     assert(harness.historyUrls.length > 0);
   });
