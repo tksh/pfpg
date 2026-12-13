@@ -6,11 +6,11 @@ import {
   decodeSharePayload,
   decompressWithLimit,
   encodeShareItems,
-  mainArtworkQuery,
   MAX_SHARE_DECODED_BYTES,
   SHARE_URL_EXPORT_MAX,
   ShareDecodedSizeError,
   ShareDecodeError,
+  sharePageQuery,
   ShareUrlEmptyError,
   ShareUrlTooLongError,
   withSharedHash,
@@ -181,9 +181,16 @@ Deno.test("the shared hash survives the startup fill, other anchors do not", () 
   assertEquals(withSharedHash("/", "", ""), "/");
 });
 
-Deno.test("the artwork query is dropped when it is too long", () => {
-  assertEquals(mainArtworkQuery("?bits=~7&lang=ja&sidePanel=svg"), "bits=~7");
-  assertEquals(mainArtworkQuery(`?bits=${"a".repeat(8_192)}`), "");
+Deno.test("the page query is kept as it is", () => {
+  assertEquals(
+    sharePageQuery("?bits=~7&lang=ja&sidePanel=svg"),
+    "bits=~7&lang=ja&sidePanel=svg",
+  );
+  assertEquals(sharePageQuery(""), "");
+  assertEquals(sharePageQuery("bits=~7"), "bits=~7");
+  // The 8 KiB artwork limit does not apply to the page query.
+  const long = `?bits=${"a".repeat(9_000)}`;
+  assertEquals(sharePageQuery(long), long.slice(1));
 });
 
 Deno.test("a set is trimmed newest-first to the export limit", async () => {

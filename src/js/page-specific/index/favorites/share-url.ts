@@ -10,7 +10,6 @@ export {
   decodeSharePayload,
   decompressWithLimit,
   encodeShareItems,
-  mainArtworkQuery,
   MAX_SHARE_DECODED_BYTES,
   SHARE_HASH_PREFIX,
   SHARE_PAYLOAD_VERSION,
@@ -19,6 +18,7 @@ export {
   SHARE_URL_MAX,
   ShareDecodedSizeError,
   ShareDecodeError,
+  sharePageQuery,
   ShareUrlEmptyError,
   ShareUrlTooLongError,
   withSharedHash,
@@ -346,18 +346,14 @@ function composeShareUrl(
 }
 
 /**
- * The artwork query of a URL, or an empty string when it cannot be extracted.
+ * The page query, without the leading "?".
  *
- * A query longer than `MAX_FAVORITE_PARAMS_LENGTH` is not an error for a share
- * URL: the set still works without the preview, so the query is dropped.
+ * The share URL is the current page plus the favorites fragment, so the
+ * whole query travels: the artwork params, the UI settings and `lang`.
+ * The receiver already applies every one of them at startup.
  */
-function mainArtworkQuery(search: string): string {
-  try {
-    return extractFavoriteParams(search);
-  } catch (error) {
-    if (error instanceof RangeError) return "";
-    throw error;
-  }
+function sharePageQuery(search: string): string {
+  return search.startsWith("?") ? search.slice(1) : search;
 }
 
 /**

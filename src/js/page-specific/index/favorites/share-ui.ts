@@ -15,8 +15,8 @@ import {
 import {
   buildShareUrl,
   decodeSharePayload,
-  mainArtworkQuery,
   SHARE_HASH_PREFIX,
+  sharePageQuery,
 } from "favorites/share-url";
 import { type FavoritesStorage } from "favorites/storage";
 import { t } from "i18n/i18n";
@@ -375,7 +375,7 @@ async function openExportDialog(): Promise<void> {
   try {
     const result = await buildShareUrl(
       globalThis.location.origin + globalThis.location.pathname,
-      mainArtworkQuery(globalThis.location.search),
+      sharePageQuery(globalThis.location.search),
       entries.map((entry) => entry.params),
     );
     if (generation !== exportGeneration) return;

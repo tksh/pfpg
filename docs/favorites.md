@@ -168,11 +168,11 @@ contains `#`, or is not a work after `extractFavoriteParams()` is skipped and
 counted; duplicate items are dropped. A set with no readable item is rejected
 like any other invalid payload.
 
-The artwork query is optional. The exporter includes it when
-`extractFavoriteParams(location.search)` succeeds, so a chat service's OGP
-preview and older clients still show one work. A query that is longer than 8,192
-bytes is dropped and the URL still works without it. UI settings and `lang` are
-never part of a shared URL: they describe the page, not the list.
+The page query is optional. The exporter carries the current query as it is,
+including the UI settings and `lang`, so the receiver opens the page with the
+sender's theme, panel and language. A chat service's OGP preview and older
+clients still show the artwork the query names. The whole URL stays within the 1
+MiB budget described below.
 
 A URL with no artwork query opens a random showcase work, and the startup URL
 keeps the `#fav=` fragment. Other fragments keep the old behavior.

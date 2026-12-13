@@ -864,14 +864,14 @@ Deno.test("the share button belongs to the favorites panel", async () => {
   });
 });
 
-Deno.test("the exported URL keeps the artwork query", async () => {
+Deno.test("the exported URL keeps the page query", async () => {
   const storage = new FakeStorage([{
     id: "id-a",
     params: PARAMS,
     ts: "2026-11-29T10:00:00.000Z",
   }]);
   await withShareUi({
-    search: "?bits=~7&title=~202401_001",
+    search: "?bits=~7&title=~202401_001&themeColor=black&lang=ja&sidePanel=svg",
     storage,
   }, async (harness) => {
     await harness.elements.get("favorites-share-button")!.click();
@@ -879,6 +879,9 @@ Deno.test("the exported URL keeps the artwork query", async () => {
     assertEquals(harness.elements.get("favorites-export-modal")!.open, true);
     const url = harness.elements.get("favorites-export-url")!.value;
     assert(url.startsWith("https://example.test/index.html?bits=~7"));
+    assert(url.includes("themeColor=black"));
+    assert(url.includes("lang=ja"));
+    assert(url.includes("sidePanel=svg"));
     assert(url.includes("#fav="));
     assertEquals(
       harness.elements.get("favorites-export-copy")!.disabled,
@@ -891,7 +894,7 @@ Deno.test("the exported URL keeps the artwork query", async () => {
   });
 });
 
-Deno.test("an over-long artwork query is dropped from the export", async () => {
+Deno.test("an over-long page query is kept in the export", async () => {
   const storage = new FakeStorage([{
     id: "id-a",
     params: PARAMS,
@@ -904,8 +907,8 @@ Deno.test("an over-long artwork query is dropped from the export", async () => {
     await harness.elements.get("favorites-share-button")!.click();
 
     const url = harness.elements.get("favorites-export-url")!.value;
-    assert(url.startsWith("https://example.test/index.html#fav="));
-    assert(!url.includes("?bits="));
+    assert(url.startsWith("https://example.test/index.html?bits=aaaa"));
+    assert(url.includes("#fav="));
   });
 });
 
