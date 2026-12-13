@@ -73,7 +73,7 @@
   "favorites.add": "إضافة إلى المفضلة",
   "favorites.remove": "إزالة من المفضلة",
   "favorites.count": "المفضلة ({count})",
-  "favorites.empty": "يمكنك إضافة المفضلة عبر زر \"Add to favorites\".",
+  "favorites.empty": "يمكنك إضافة المفضلة عبر زر «إضافة إلى المفضلة».",
   "favorites.page": "{page} / {pages}",
   "favorites.prevPage": "الصفحة السابقة",
   "favorites.nextPage": "الصفحة التالية",

@@ -587,7 +587,7 @@ Deno.test("merging a set writes once, clears the fragment and redraws", async ()
     assertEquals(kept?.params, PARAMS);
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
-      "Merged: 1 new / 1 already saved / 0 unreadable / 0 duplicate",
+      "Merged. New: 1 / Already saved: 1 / Unreadable: 0 / Duplicates: 0",
     );
   });
 });
@@ -621,7 +621,7 @@ Deno.test("replacing a set writes once and reports the removed works", async () 
     );
     assertEquals(
       harness.elements.get("favorites-share-notice")!.textContent,
-      "Replaced with 2 works: 0 new / 0 removed / 0 unreadable / 0 duplicate",
+      "Replaced. Shared works: 2 / New: 0 / Removed: 0 / Unreadable: 0 / Duplicates: 0",
     );
   });
 });
@@ -886,7 +886,7 @@ Deno.test("the exported URL keeps the artwork query", async () => {
     );
     assertEquals(
       harness.elements.get("favorites-export-count")!.textContent,
-      "This URL shows 1 works.",
+      "Works in this URL: 1.",
     );
   });
 });
@@ -931,8 +931,11 @@ Deno.test("a trimmed export says how many works were included", async () => {
     await harness.elements.get("favorites-share-button")!.click();
 
     const count = harness.elements.get("favorites-export-count")!.textContent;
-    assert(/ of 300 works \(newest first\)\.$/.test(count), count);
-    assert(!count.startsWith("This URL shows 300 "));
+    assert(
+      /^Works in this URL: \d+ of 300 \(newest first\)\.$/.test(count),
+      count,
+    );
+    assert(!count.startsWith("Works in this URL: 300"));
   });
 });
 
@@ -1075,7 +1078,7 @@ Deno.test("reopening the export rebuilds the URL from the current list", async (
     assert(second !== first);
     assertEquals(
       harness.elements.get("favorites-export-count")!.textContent,
-      "This URL shows 2 works.",
+      "Works in this URL: 2.",
     );
   });
 });

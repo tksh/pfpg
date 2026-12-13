@@ -63,6 +63,16 @@ Deno.test("the URL labels end with their locale's colon", () => {
   }
 });
 
+Deno.test("the empty hint names the locale's own add label", () => {
+  // The hint points at a button. Quoting the English label leaves the reader
+  // looking for a control that is not on the page.
+  for (const [code, json] of LOCALE_JSONS) {
+    const hint = json["favorites.empty"]!;
+    const add = json["favorites.add"]!;
+    assert(hint.includes(add), `${code}: "${hint}" does not name "${add}"`);
+  }
+});
+
 Deno.test("locale values are non-empty strings in every file", () => {
   for (const key of Object.keys(en)) {
     for (const [code, json] of LOCALE_JSONS) {
