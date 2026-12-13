@@ -2,6 +2,7 @@ import { buildRestoreUrl, type FavoriteEntry } from "favorites/favorite-entry";
 import { renderThumbnailUri } from "favorites/render-thumbnail";
 import { type FavoritesStorage } from "favorites/storage";
 import { t } from "i18n/i18n";
+import { onUrlStateChange } from "state/url-state-manager";
 import {
   currentSidePanel,
   onSidePanelChange,
@@ -40,8 +41,12 @@ let currentPageCount = 1;
 let activeFavoriteId: string | null = null;
 
 // The cells on the current page, kept so a change of the work on screen can
-// update their marks without drawing the thumbnails again.
-let renderedCells: Array<{ element: HTMLElement; id: string }> = [];
+// update their marks without drawing the thumbnails again. The params are kept
+// too: the restore link is rebuilt from the current URL when the settings
+// change.
+let renderedCells: Array<
+  { element: HTMLAnchorElement; id: string; params: string }
+> = [];
 
 /**
  * How many pages a list of this many works takes.
@@ -100,6 +105,9 @@ function initFavoritesGrid(): void {
   nextButton.addEventListener("click", () => turnPage(1));
 
   onSidePanelChange(() => updatePagination());
+  // The restore links carry the page's settings, so a setting change has to
+  // rebuild them: the cells are not drawn again for a theme or panel change.
+  onUrlStateChange(refreshCellLinks);
 }
 
 interface RenderFavoritesGridOptions {
@@ -156,7 +164,7 @@ async function drawCurrentPage(): Promise<void> {
     const cell = await createFavoriteCell(entry);
     if (cell !== null) {
       gridElement.appendChild(cell);
-      renderedCells.push({ element: cell, id: entry.id });
+      renderedCells.push({ element: cell, id: entry.id, params: entry.params });
     }
   }
 
@@ -233,6 +241,22 @@ function markCellActive(cell: HTMLElement): void {
   cell.setAttribute("aria-current", "page");
 }
 
+/**
+ * Rebuild the restore links from the current URL.
+ *
+ * The saved params stay first; the page's own settings follow. A theme or
+ * side-panel change rewrites the URL without drawing the grid again, so the
+ * links would otherwise open the settings that were current at the last draw.
+ */
+function refreshCellLinks(): void {
+  for (const cell of renderedCells) {
+    cell.element.href = buildRestoreUrl(
+      cell.params,
+      globalThis.location.search,
+    );
+  }
+}
+
 function clearCellActive(cell: HTMLElement): void {
   cell.classList.remove("is-active");
   cell.removeAttribute("aria-current");
@@ -246,7 +270,7 @@ function clearCellActive(cell: HTMLElement): void {
  */
 async function createFavoriteCell(
   entry: FavoriteEntry,
-): Promise<HTMLElement | null> {
+): Promise<HTMLAnchorElement | null> {
   let thumbnailUri: string;
   try {
     thumbnailUri = await renderThumbnailUri(entry.params);

@@ -1,7 +1,12 @@
 import { assert, assertEquals } from "@std/assert";
-import { renderFavoritesGrid, setActiveFavoriteId } from "favorites/grid";
+import {
+  initFavoritesGrid,
+  renderFavoritesGrid,
+  setActiveFavoriteId,
+} from "favorites/grid";
 import { type FavoriteEntry } from "favorites/favorite-entry";
 import { type FavoritesStorage } from "favorites/storage";
+import { updateState } from "state/url-state-manager";
 import { applySidePanel } from "tab-ui/side-panel";
 import { type FakeElement, makeElement, withFakeDocument } from "./fake_dom.ts";
 
@@ -537,5 +542,81 @@ Deno.test("the first draw stays on page one for a work outside the list", async 
       elements.get("favorites-page-indicator")!.textContent,
       "1 / 2",
     );
+  });
+});
+
+/**
+ * Run with a mutable URL and a history that records the replacement.
+ *
+ * The restore links are rebuilt from the URL, so the test has to change it the
+ * same way the page does: through `updateState()` and `replaceState`.
+ */
+async function withUrlState(
+  search: string,
+  run: () => Promise<void>,
+): Promise<void> {
+  const originalLocation = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "location",
+  );
+  const originalHistory = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "history",
+  );
+  const location = {
+    search,
+    href: `https://example.test/index.html${search}`,
+    pathname: "/index.html",
+    origin: "https://example.test",
+  };
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    value: location,
+  });
+  Object.defineProperty(globalThis, "history", {
+    configurable: true,
+    value: {
+      replaceState(_data: unknown, _unused: string, url: URL) {
+        location.href = url.href;
+        location.search = url.search;
+      },
+    },
+  });
+  try {
+    await run();
+  } finally {
+    if (originalLocation === undefined) {
+      Reflect.deleteProperty(globalThis, "location");
+    } else {
+      Object.defineProperty(globalThis, "location", originalLocation);
+    }
+    if (originalHistory === undefined) {
+      Reflect.deleteProperty(globalThis, "history");
+    } else {
+      Object.defineProperty(globalThis, "history", originalHistory);
+    }
+  }
+}
+
+// Last in the file: `initFavoritesGrid` registers listeners that stay for the
+// rest of the module, and the fake elements are restored after this test.
+Deno.test("a URL setting change rebuilds the restore links", async () => {
+  await withGrid(async (elements) => {
+    await withUrlState("?themeColor=light&lang=ja", async () => {
+      initFavoritesGrid();
+      await renderFavoritesGrid(
+        storageOf([entry("id-1", PARAMS, "2026-11-29T10:00:00.000Z")]),
+        1,
+      );
+      const cell = elements.get("favorites-grid")!.children[0]!;
+      assert(cell.href.includes("themeColor=light"));
+      assert(cell.href.includes("lang=ja"));
+
+      updateState("themeColor", "black");
+
+      assert(cell.href.includes("themeColor=black"));
+      assert(!cell.href.includes("themeColor=light"));
+      assert(cell.href.includes("lang=ja"));
+    });
   });
 });

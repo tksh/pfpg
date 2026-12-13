@@ -15,6 +15,7 @@ export {
   getStateUrlsOfImageCustomization,
   getStateUrlsOfSvgOptimization,
   getStateUrlsOfUiConfiguration,
+  onUrlStateChange,
   removeUrlParams,
   updateState,
   updateStateUrl,
@@ -84,6 +85,23 @@ function getStateUrlsAsRawWithDefaultFill(): Record<string, SettingValue> {
 
 // Update
 
+const urlStateListeners: Array<() => void> = [];
+
+/**
+ * Listen for a write to the URL state.
+ *
+ * The URL is the source of truth for the page settings, but the parts of the
+ * page that copied it (the favorites restore links) need to know when it
+ * changed. The listeners run after the new URL is in place.
+ */
+function onUrlStateChange(listener: () => void): void {
+  urlStateListeners.push(listener);
+}
+
+function notifyUrlStateChange(): void {
+  for (const listener of urlStateListeners) listener();
+}
+
 // 状態パラメータを 追加 または 更新 する
 function updateState(key: string, value: SettingValue | null): void {
   updateStateUrl({ [key]: value });
@@ -113,6 +131,7 @@ function setStateUrl(params: Record<string, SettingValue | null>): void {
   // ブラウザの履歴を更新 - 現在のページのURLが変更されますが、ブラウザの履歴に新しいエントリーは作成せず
   // 現在のエントリーを上書きします。これは、ユーザーが「戻る」ボタンを押しても同じページに留まることを保証します。
   globalThis.history.replaceState({}, "", url);
+  notifyUrlStateChange();
 }
 
 // Select the specific keys
@@ -172,4 +191,5 @@ function removeUrlParams(keysToRemove: string[]): void {
 
   // 更新したURLで履歴を更新
   globalThis.history.replaceState({}, "", url);
+  notifyUrlStateChange();
 }
