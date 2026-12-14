@@ -107,6 +107,7 @@
     "state/number-settings": "./src/js/page-specific/index/state/number-settings.ts",
     "state/param-validator": "./src/js/page-specific/index/state/param-validator.ts",
     "state/render-commit": "./src/js/page-specific/index/state/render-commit.ts",
+    "state/svg-rasterizer": "./src/js/page-specific/index/state/svg-rasterizer.ts",
     "state/ui-settings": "./src/js/page-specific/index/state/ui-settings.ts",
     "state/url-state-manager": "./src/js/page-specific/index/state/url-state-manager.ts",
 

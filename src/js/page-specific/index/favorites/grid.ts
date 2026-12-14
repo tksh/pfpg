@@ -1,5 +1,5 @@
 import { buildRestoreUrl, type FavoriteEntry } from "favorites/favorite-entry";
-import { renderThumbnailUri } from "favorites/render-thumbnail";
+import { applyThumbnail, renderThumbnail } from "favorites/render-thumbnail";
 import { type FavoritesStorage } from "favorites/storage";
 import { t } from "i18n/i18n";
 import { onUrlStateChange } from "state/url-state-manager";
@@ -271,9 +271,9 @@ function clearCellActive(cell: HTMLElement): void {
 async function createFavoriteCell(
   entry: FavoriteEntry,
 ): Promise<HTMLAnchorElement | null> {
-  let thumbnailUri: string;
+  let thumbnail;
   try {
-    thumbnailUri = await renderThumbnailUri(entry.params);
+    thumbnail = await renderThumbnail(entry.params);
   } catch (error) {
     // One work that cannot be drawn must not take the whole grid down: the
     // reader can still open the others.
@@ -296,7 +296,7 @@ async function createFavoriteCell(
   image.className = "favorite-thumbnail";
   // The link carries the name of the work; the image itself is the picture.
   image.alt = "";
-  image.src = thumbnailUri;
+  applyThumbnail(image, thumbnail);
   link.appendChild(image);
 
   return link;

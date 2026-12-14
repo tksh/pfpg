@@ -6,7 +6,7 @@ import {
   sortByNewestFirst,
   updatePaginationControls,
 } from "favorites/grid";
-import { renderThumbnailUri } from "favorites/render-thumbnail";
+import { applyThumbnail, renderThumbnail } from "favorites/render-thumbnail";
 import {
   applyImport,
   type ImportCounts,
@@ -192,10 +192,11 @@ async function openImportDialog(
 
   updateImportSummary(currentCount);
   updateStorageAvailability();
-  await renderImportPreview(generation);
   if (generation !== loadGeneration) return;
-
+  // Open first: a page of nine rasterized thumbnails must not keep the
+  // dialog away while it is drawn.
   getDialog("favorites-import-modal").showModal();
+  await renderImportPreview(generation);
 }
 
 async function readCurrentCount(): Promise<number | null> {
@@ -240,13 +241,13 @@ async function renderImportPreview(generation: number): Promise<void> {
     const cell = createPreviewCell();
     preview.appendChild(cell.element);
     try {
-      const thumbnailUri = await renderThumbnailUri(params);
+      const thumbnail = await renderThumbnail(params);
       if (
         token !== previewGeneration || generation !== loadGeneration
       ) {
         return;
       }
-      cell.image.src = thumbnailUri;
+      applyThumbnail(cell.image, thumbnail);
     } catch (error) {
       // One item that cannot be drawn must not hide the others; the cell
       // stays as a placeholder.

@@ -84,8 +84,12 @@ including `heightPixelSize`. The page's own settings do not change the key.
 The grid is one page of nine works in three by three. The works are ordered by
 the time they were saved, newest first.
 
-The thumbnails are drawn in the browser: `renderParamsToSvg()` turns the saved
-parameters into an SVG, and the SVG becomes a `data:` URI. No request leaves the
+The thumbnails are drawn in the browser from the saved parameters. Above the
+raster threshold, `renderParamsToSvg()` turns them into an SVG and the SVG
+becomes a `data:` URI. At `heightPixelSize` 255 or below the SVG is rasterized
+with the page's own rasterizer and shown as a PNG with nearest-neighbor scaling,
+so a work saved at a low height keeps its pixel grid; the width is capped before
+rasterizing, and a failed raster falls back to the SVG. No request leaves the
 page for a thumbnail, and the picture is the one the saved parameters describe.
 
 Each cell is a plain link (`<a class="favorite-cell">`) holding an image

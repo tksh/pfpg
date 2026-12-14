@@ -81,6 +81,12 @@
   object-fit: contain;
 }
 
+/* A low-resolution raster is scaled with nearest-neighbor, the same rule the
+   main output uses, so the saved pixel grid stays visible. */
+.favorite-thumbnail.is-pixelated {
+  image-rendering: pixelated;
+}
+
 /* The page pagination under the square frame. It belongs to the favorites
    panel: the script hides it while the SVG source is on screen, and while
    the list still fits on one page. */

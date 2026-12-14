@@ -1,4 +1,4 @@
-import { initSvg2rgba, svg2rgba } from "svg2ui8a";
+import { svg2rgba } from "svg2ui8a";
 import {
   updateButtonWithPngSize,
   updateButtonWithSvgSize,
@@ -7,6 +7,7 @@ import { t } from "i18n/i18n";
 import { type EncodedImage, encodeRasterImage } from "state/image-encoder";
 import { displayFormatName } from "state/image-format";
 import { extractViewboxValues } from "libpfpg/svg-attrs";
+import { ensureRasterizer } from "state/svg-rasterizer";
 import { getState } from "state/url-state-manager";
 
 export {
@@ -23,23 +24,8 @@ export {
 // Option type for the svg2ui8a rendering call (uses the package types as imported)
 type RasterOption = NonNullable<Parameters<typeof svg2rgba>[1]>;
 
-// Where the build copies the vendored rasterizer Wasm to. The package loads
-// its binary from a URL, and `deno bundle` inlines the JavaScript but emits
-// no Wasm asset, so the binary is served from our own origin; see
-// src/assets/svg2ui8a/README.md.
-const RASTERIZER_WASM_PATH = "./svg2ui8a/svg2rgba_bg.wasm";
-
-// The rasterizer's Wasm module, once it has been loaded. The package takes
-// the binary's location only before the module is loaded, so the
-// initialization happens once, on the first render.
-let rasterizerReady: Promise<void> | null = null;
-
-function ensureRasterizer(): Promise<void> {
-  rasterizerReady ??= initSvg2rgba({
-    wasmUrl: new URL(RASTERIZER_WASM_PATH, globalThis.location.href).href,
-  });
-  return rasterizerReady;
-}
+// The rasterizer's Wasm module is initialized by `state/svg-rasterizer`, which
+// also serves the favorites thumbnails.
 
 // The encoded bytes of the latest render, for the download and clipboard
 // actions. Those run outside the render call, but must write the same bytes
